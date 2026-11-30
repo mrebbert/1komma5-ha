@@ -13,10 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The HA Marketplace installs from the attached ZIP when one exists and
+      # expects a top-level hacs.json inside it (home-assistant/core#191838).
       - name: Create release archive
         run: |
-          cd custom_components
-          zip -r ../onekommafive.zip onekommafive/
+          zip -r onekommafive.zip hacs.json
+          (cd custom_components && zip -r ../onekommafive.zip onekommafive/)
 
       - name: Upload release asset
         uses: softprops/action-gh-release@v3
