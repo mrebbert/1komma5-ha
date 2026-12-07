@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **Dashboard: the 30-hour price-forecast chart uses the Plotly Graph Card (`custom:plotly-graph`) instead of `apexcharts-card`**, which was archived. Install "Plotly Graph Card" via HACS → Frontend; `apexcharts-card` is no longer needed. Bars keep the green / orange / red price tiers, a dotted line marks the current time and the title shows the current price.
+
 ## [0.1.82] - 2026-11-26
 
 The charging-mode select offers the modes the 1KOMMA5° API lists for your site.

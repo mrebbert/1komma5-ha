@@ -20,4 +20,4 @@ entity: weather.your_site_name
 forecast_type: hourly
 ```
 
-Any `weather`-compatible card works out of the box, including `apexcharts-card` on `attributes.forecast` for custom plots.
+Any `weather`-compatible card works out of the box, including `plotly-graph` (Plotly Graph Card) on `attributes.forecast` for custom plots.

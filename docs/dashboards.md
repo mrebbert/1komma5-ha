@@ -7,11 +7,11 @@ description: One ready-to-import Showcase Lovelace dashboard (six views) and ele
 
 ## Showcase dashboard
 
-[`dashboard/`](https://github.com/mrebbert/1komma5-ha/tree/main/dashboard) in the repo ships one ready-to-import Home Assistant dashboard: six views (Grid / Vehicle / Prices & costs / Optimization / Weather / System) that cover the full integration surface. Most cards are native HA types; `apexcharts-card`, `button-card` and the `input_select.stromkosten_zeitspanne` helper cover the remaining ones. See the [dashboard README](https://github.com/mrebbert/1komma5-ha/blob/main/dashboard/README.md) for screenshots and import instructions.
+[`dashboard/`](https://github.com/mrebbert/1komma5-ha/tree/main/dashboard) in the repo ships one ready-to-import Home Assistant dashboard: six views (Grid / Vehicle / Prices & costs / Optimization / Weather / System) that cover the full integration surface. Most cards are native HA types; `plotly-graph` (Plotly Graph Card), `button-card` and the `input_select.stromkosten_zeitspanne` helper cover the remaining ones. See the [dashboard README](https://github.com/mrebbert/1komma5-ha/blob/main/dashboard/README.md) for screenshots and import instructions.
 
 The dashboard needs two custom Lovelace cards and one helper:
 
-- `apexcharts-card` — the 30 h price-forecast chart in the "Preise und Kosten" view.
+- `plotly-graph` ([Plotly Graph Card](https://github.com/dbuezas/lovelace-plotly-graph-card)) — the 30 h price-forecast chart in the "Preise und Kosten" view.
 - `button-card` — the cost time-range switcher.
 - `input_select.stromkosten_zeitspanne` (helper: `Täglich` / `Wöchentlich` / `Monatlich` / `Jährlich`) — drives the cost and per-consumer-cost charts.
 

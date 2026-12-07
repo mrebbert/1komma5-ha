@@ -32,7 +32,7 @@
 #   - sensor.SYSTEM_NAME_heat_pumps_power.max  = 3500    (W, heat pump)
 #
 # Required HACS custom cards:
-#   - apexcharts-card — for 30 h price forecast
+#   - plotly-graph    — for 30 h price forecast (Plotly Graph Card)
 #   - button-card     — for cost time-range switcher
 #
 # Required helper (Settings → Devices & Services → Helpers):
@@ -637,7 +637,7 @@ views:
               columns: 4
               rows: auto
 
-      # ── 30h Forecast Chart (apexcharts) ───────────────────────
+      # ── 30h Forecast Chart (plotly-graph) ─────────────────────
       - type: grid
         column_span: 2
         cards:
@@ -648,55 +648,71 @@ views:
             grid_options:
               columns: 24
               rows: auto
-          - type: custom:apexcharts-card
-            graph_span: 30h
+          - type: custom:plotly-graph
+            hours_to_show: 30h
+            time_offset: 29h
+            refresh_interval: auto
             grid_options:
-              columns: 24
+              columns: full
               rows: auto
-            span:
-              start: hour
-            now:
-              show: true
-              label: Jetzt
-            header:
-              show: true
-              show_states: true
-              colorize_states: true
-            yaxis:
-              - min: auto
-                decimals: 4
-            series:
+            config:
+              scrollZoom: false
+              displayModeBar: false
+            layout:
+              height: 380
+              margin:
+                t: 50
+              showlegend: false
+              dragmode: false
+              hovermode: x
+              hoverdistance: 50
+              hoverlabel:
+                font:
+                  size: 16
+              title:
+                text: >-
+                  $ex 'Aktuell: ' +
+                  Number(hass.states['sensor.SYSTEM_NAME_current_electricity_price'].state).toLocaleString('de-DE',
+                  {minimumFractionDigits: 4, maximumFractionDigits: 4}) + ' EUR/kWh'
+                y: 0.97
+              xaxis:
+                fixedrange: true
+              yaxis:
+                fixedrange: true
+                tickformat: .3f
+                title:
+                  text: EUR/kWh
+              yaxis9:
+                fixedrange: true
+                overlaying: y
+                range: [0, 1]
+                visible: false
+            entities:
               - entity: sensor.SYSTEM_NAME_current_electricity_price
                 name: Strompreis
-                unit: EUR/kWh
-                float_precision: 4
-                type: column
-                data_generator: |
-                  return entity.attributes.forecast.map(e => [
-                    new Date(e.start).getTime(),
-                    e.price
-                  ]);
-                color_threshold:
-                  - value: 0
-                    color: "#4caf50"
-                  - value: 0.22
-                    color: "#ff9800"
-                  - value: 0.33
-                    color: "#f44336"
-                show:
-                  in_header: false
-                  legend_value: false
-                  name_in_header: false
-              - entity: sensor.SYSTEM_NAME_current_electricity_price
-                name: Aktuell
-                unit: EUR/kWh
-                float_precision: 4
-                type: line
-                stroke_width: 0
-                show:
-                  in_header: true
-                  legend_value: true
-                  name_in_header: true
+                type: bar
+                yaxis: y
+                hovertemplate: "%{x|%H:%M}: %{y:.4f} EUR/kWh<extra></extra>"
+                filters:
+                  - fn: |
+                      ({meta}) => {
+                        const f = meta.forecast || [];
+                        return { xs: f.map(s => new Date(s.start)), ys: f.map(s => s.price) };
+                      }
+                marker:
+                  color: >-
+                    $fn ({ys}) => ys.map(v => v >= 0.33 ? '#f44336' : v >= 0.22 ? '#ff9800' : '#4caf50')
+              # Vertical "now" marker on a hidden 0..1 axis.
+              - entity: ""
+                name: Jetzt
+                showlegend: false
+                x: $ex [new Date(), new Date()]
+                y: [0, 1]
+                yaxis: y9
+                line:
+                  color: grey
+                  dash: dot
+                  width: 1
 
       # ── Kosten- und Einspeisungs-Zusammenfassung ──────────────
       - type: grid
