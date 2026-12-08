@@ -14,7 +14,7 @@ New day-total sensors from the 1KOMMA5° API, SDK 1.6.0, a Plotly-based dashboar
 
 ### Changed
 - **SDK pin bumped to `onekommafive>=1.6.0,<2`** (manifest + pyproject). The SDK follows the 1KOMMA5° API's December 2026 payload changes, including the new location of the grid-connection phase and per-phase current fields. No entity changes.
-- **Dashboard: the 30-hour price-forecast chart uses the Plotly Graph Card (`custom:plotly-graph`) instead of `apexcharts-card`**, which was archived. Install "Plotly Graph Card" via HACS → Frontend; `apexcharts-card` is no longer needed. Bars keep the green / orange / red price tiers, a dotted line marks the current time and the title shows the current price.
+- **Dashboard: the 30-hour price-forecast chart uses the Plotly Graph Card (`custom:plotly-graph`) instead of `apexcharts-card`**, which was archived. Install "Plotly Graph Card" via HACS → Frontend; `apexcharts-card` is no longer needed. Bars are green / orange / red by thirds of the window's price range (cheapest third green) instead of fixed EUR thresholds, which coloured every bar red on all-in prices; a dotted line marks the current time and the title shows the current price.
 
 ### Fixed
 - **No more DeviceInfo deprecation warnings on Home Assistant 2026.12.** Device info is now built in one call and passed to the device registry via `as_dict()` where available, instead of setting or unpacking keys. The old form stops working in Home Assistant 2027.12. Older Home Assistant versions keep working unchanged.

@@ -699,9 +699,15 @@ views:
                         const f = meta.forecast || [];
                         return { xs: f.map(s => new Date(s.start)), ys: f.map(s => s.price) };
                       }
+                # Colour tiers are relative to the 30 h window: lowest third
+                # green, middle third orange, top third red. Fixed EUR
+                # thresholds fail on all-in prices (grid fees + VAT).
                 marker:
-                  color: >-
-                    $fn ({ys}) => ys.map(v => v >= 0.33 ? '#f44336' : v >= 0.22 ? '#ff9800' : '#4caf50')
+                  color: |
+                    $fn ({ys}) => {
+                      const lo = Math.min(...ys), hi = Math.max(...ys), d = (hi - lo) / 3;
+                      return ys.map(v => v >= lo + 2 * d ? '#f44336' : v >= lo + d ? '#ff9800' : '#4caf50');
+                    }
               # Vertical "now" marker on a hidden 0..1 axis.
               - entity: ""
                 name: Jetzt
