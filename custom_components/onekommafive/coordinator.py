@@ -95,6 +95,10 @@ class PriceData:
     tomorrow_average_price: float | None = None
     tomorrow_lowest_price: float | None = None
     tomorrow_highest_price: float | None = None
+    # Local date the ``market_prices`` day totals refer to; drives last_reset
+    # of the vendor day-total sensors so a pre-midnight payload keeps
+    # yesterday's cycle instead of opening today's with a stale value.
+    day: datetime.date | None = None
 
 
 @dataclass
@@ -500,6 +504,7 @@ class OneKomma5PriceCoordinator(OneKomma5BaseCoordinator[PriceData]):
             tomorrow_average_price=stats["tomorrow_average"],
             tomorrow_lowest_price=stats["tomorrow_lowest"],
             tomorrow_highest_price=stats["tomorrow_highest"],
+            day=now.date(),
         )
 
     async def _fetch_today_and_tomorrow(

@@ -60,7 +60,7 @@ Every polled endpoint is fronted by its own `DataUpdateCoordinator`; the interva
 | Optimization | 15 min | Today's AI decision events + last-decision enum |
 | Energy | 15 min | Daily-cumulative cloud figures (`daily_savings`, `co2_saved_today`) |
 | Notifications | 5 min | New cloud push notifications → `onekommafive_notification` bus event |
-| Price | 1 h | Today + tomorrow's dynamic tariff forecast (timestamps are slot ENDs) |
+| Price | 1 h | Today + tomorrow's dynamic tariff forecast (timestamps are slot ENDs), today's vendor cost and feed-in totals |
 | Weather | 1 h | 48 h hourly forecast + sunshine totals |
 | Heartbeat prices | 1 h | Five aggregation windows backing the §14a Modul 1 sensor (v0.1.66) |
 

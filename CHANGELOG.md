@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Today's electricity cost and feed-in revenue as computed by the 1KOMMA5° API.** Two new sensors, `electricity_cost_today_vendor` (gross incl. grid costs and VAT) and `feed_in_revenue_today_vendor`, read the day totals from the price response, so they cost no extra API call. Both reset at local midnight and refresh hourly. Attributes carry the other variants the API reports (without VAT, with VAT, with grid costs, with grid fees, incl. levies). Useful as a cross-check of the power-based `electricity_cost` sensor.
+
 ### Changed
 - **SDK pin bumped to `onekommafive>=1.6.0,<2`** (manifest + pyproject). The SDK follows the 1KOMMA5° API's December 2026 payload changes, including the new location of the grid-connection phase and per-phase current fields. No entity changes.
 - **Dashboard: the 30-hour price-forecast chart uses the Plotly Graph Card (`custom:plotly-graph`) instead of `apexcharts-card`**, which was archived. Install "Plotly Graph Card" via HACS → Frontend; `apexcharts-card` is no longer needed. Bars keep the green / orange / red price tiers, a dotted line marks the current time and the title shows the current price.

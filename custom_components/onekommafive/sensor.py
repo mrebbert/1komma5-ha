@@ -46,6 +46,7 @@ from .sensor_entities import (
     OneKomma5ConsumerCostSensor,
     OneKomma5CostSensor,
     OneKomma5DailySavingsSensor,
+    OneKomma5DayTotalSensor,
     OneKomma5DiagnosticSensor,
     OneKomma5DynamicPulsePriceGuaranteeSensor,
     OneKomma5EmpBackendSensor,
@@ -169,6 +170,15 @@ async def async_setup_entry(
             price_coordinator, system_id, system_name, desc, currency=currency
         )
         for desc in PRICE_SENSORS
+    )
+
+    # Vendor-computed day totals (supply cost + feed-in earnings), read from the
+    # price payload the coordinator already fetches.
+    entities.extend(
+        OneKomma5DayTotalSensor(
+            price_coordinator, system_id, system_name, kind, currency=currency
+        )
+        for kind in ("supply", "feed_in")
     )
 
     # Stable price sensor (hold-last-valid)

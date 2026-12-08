@@ -132,6 +132,8 @@ def mock_system_factory():
                 average_price_all_in=None,
                 lowest_price_all_in=None,
                 highest_price_all_in=None,
+                day_supply_cost_total=None,
+                day_feed_in_earnings_total=None,
             )
         system.get_prices = AsyncMock(return_value=prices)
 

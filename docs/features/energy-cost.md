@@ -33,6 +33,18 @@ Monetary sensors integrating power flow × price. `state_class: total`, `device_
 | AC Cost | `ac_cost` | Same allocation for AC unit |
 | Feed-in Revenue | `feed_in_revenue` | Grid export × configured feed-in tariff |
 | Daily Savings | `daily_savings` | Cloud-computed daily savings (`get_energy_today`), resets at local midnight |
+| Electricity Cost Today (1KOMMA5°) | `electricity_cost_today_vendor` | Today's supply cost as computed by the 1KOMMA5° API, gross incl. grid costs and VAT; resets at local midnight, refreshes hourly |
+| Feed-in Revenue Today (1KOMMA5°) | `feed_in_revenue_today_vendor` | Today's feed-in earnings as computed by the 1KOMMA5° API, incl. VAT; resets at local midnight, refreshes hourly |
+
+The two `*_today_vendor` sensors come from the day totals of the price response, so they need no extra API call. They are independent of the power-based accumulators above and suit a cross-check of `electricity_cost`. Attributes carry the other variants the API reports:
+
+| Attribute | Meaning |
+|-----------|---------|
+| `without_vat` | Energy price only, net |
+| `with_vat` | Energy price only, incl. VAT |
+| `with_grid_cost` | Energy price plus all grid costs, net (supply only) |
+| `with_grid_fees` | Net energy price plus the grid usage fee as the API reports it (supply only) |
+| `with_levies` | Price stage "incl. levies" from the 1KOMMA5° app's price toggle (supply only); the API does not document its composition |
 
 The four per-consumer cost sensors always sum to `electricity_cost`. When PV/battery cover all consumption the grid bill is zero and all five stop accumulating together.
 

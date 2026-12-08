@@ -282,6 +282,26 @@
       "electricity_cost": {
         "name": "Elkostnad"
       },
+      "electricity_cost_today_vendor": {
+        "name": "Elkostnad i dag (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Utan moms"
+          },
+          "with_vat": {
+            "name": "Med moms"
+          },
+          "with_grid_cost": {
+            "name": "Med nätkostnader (netto)"
+          },
+          "with_grid_fees": {
+            "name": "Med nätavgifter"
+          },
+          "with_levies": {
+            "name": "Med avgifter"
+          }
+        }
+      },
       "heat_pump_cost": {
         "name": "Värmepumpskostnad"
       },
@@ -296,6 +316,14 @@
       },
       "feed_in_revenue": {
         "name": "Intäkt från elförsäljning"
+      },
+      "feed_in_revenue_today_vendor": {
+        "name": "Intäkt från elförsäljning i dag (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Utan moms"
+          }
+        }
       },
       "battery_charge_power_energy": {
         "name": "Batteri-laddningsenergi"

@@ -282,6 +282,26 @@
       "electricity_cost": {
         "name": "Sähkökustannukset"
       },
+      "electricity_cost_today_vendor": {
+        "name": "Sähkökustannukset tänään (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Ilman ALV:tä"
+          },
+          "with_vat": {
+            "name": "ALV:n kanssa"
+          },
+          "with_grid_cost": {
+            "name": "Verkkokustannuksineen (netto)"
+          },
+          "with_grid_fees": {
+            "name": "Siirtomaksuineen"
+          },
+          "with_levies": {
+            "name": "Maksuineen"
+          }
+        }
+      },
       "heat_pump_cost": {
         "name": "Lämpöpumpun kustannukset"
       },
@@ -296,6 +316,14 @@
       },
       "feed_in_revenue": {
         "name": "Verkkoon myynnin tulot"
+      },
+      "feed_in_revenue_today_vendor": {
+        "name": "Verkkoon myynnin tulot tänään (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Ilman ALV:tä"
+          }
+        }
       },
       "battery_charge_power_energy": {
         "name": "Akun latausenergia"

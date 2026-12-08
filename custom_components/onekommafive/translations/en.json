@@ -282,6 +282,26 @@
       "electricity_cost": {
         "name": "Electricity cost"
       },
+      "electricity_cost_today_vendor": {
+        "name": "Electricity cost today (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Without VAT"
+          },
+          "with_vat": {
+            "name": "With VAT"
+          },
+          "with_grid_cost": {
+            "name": "With grid costs (net)"
+          },
+          "with_grid_fees": {
+            "name": "With grid fees"
+          },
+          "with_levies": {
+            "name": "With levies"
+          }
+        }
+      },
       "heat_pump_cost": {
         "name": "Heat pump cost"
       },
@@ -296,6 +316,14 @@
       },
       "feed_in_revenue": {
         "name": "Feed-in revenue"
+      },
+      "feed_in_revenue_today_vendor": {
+        "name": "Feed-in revenue today (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Without VAT"
+          }
+        }
       },
       "battery_charge_power_energy": {
         "name": "Battery charge energy"

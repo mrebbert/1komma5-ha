@@ -282,6 +282,26 @@
       "electricity_cost": {
         "name": "Coste de la electricidad"
       },
+      "electricity_cost_today_vendor": {
+        "name": "Coste de la electricidad hoy (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Sin IVA"
+          },
+          "with_vat": {
+            "name": "Con IVA"
+          },
+          "with_grid_cost": {
+            "name": "Con costes de red (neto)"
+          },
+          "with_grid_fees": {
+            "name": "Con peajes de red"
+          },
+          "with_levies": {
+            "name": "Con cargos"
+          }
+        }
+      },
       "heat_pump_cost": {
         "name": "Coste de la bomba de calor"
       },
@@ -296,6 +316,14 @@
       },
       "feed_in_revenue": {
         "name": "Ingresos por inyección a red"
+      },
+      "feed_in_revenue_today_vendor": {
+        "name": "Ingresos por inyección a red hoy (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Sin IVA"
+          }
+        }
       },
       "battery_charge_power_energy": {
         "name": "Energía de carga de batería"

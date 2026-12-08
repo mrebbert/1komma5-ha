@@ -282,6 +282,26 @@
       "electricity_cost": {
         "name": "Stroomkosten"
       },
+      "electricity_cost_today_vendor": {
+        "name": "Stroomkosten vandaag (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Zonder btw"
+          },
+          "with_vat": {
+            "name": "Met btw"
+          },
+          "with_grid_cost": {
+            "name": "Met netkosten (netto)"
+          },
+          "with_grid_fees": {
+            "name": "Met netbeheerkosten"
+          },
+          "with_levies": {
+            "name": "Met heffingen"
+          }
+        }
+      },
       "heat_pump_cost": {
         "name": "Warmtepompkosten"
       },
@@ -296,6 +316,14 @@
       },
       "feed_in_revenue": {
         "name": "Terugleveropbrengst"
+      },
+      "feed_in_revenue_today_vendor": {
+        "name": "Terugleveropbrengst vandaag (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Zonder btw"
+          }
+        }
       },
       "battery_charge_power_energy": {
         "name": "Batterij laadenergie"

@@ -282,6 +282,26 @@
       "electricity_cost": {
         "name": "Stromkosten"
       },
+      "electricity_cost_today_vendor": {
+        "name": "Stromkosten heute (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Ohne MwSt."
+          },
+          "with_vat": {
+            "name": "Mit MwSt."
+          },
+          "with_grid_cost": {
+            "name": "Mit Netzkosten (netto)"
+          },
+          "with_grid_fees": {
+            "name": "Mit Netzentgelten"
+          },
+          "with_levies": {
+            "name": "Mit Umlagen"
+          }
+        }
+      },
       "heat_pump_cost": {
         "name": "Stromkosten Wärmepumpe"
       },
@@ -296,6 +316,14 @@
       },
       "feed_in_revenue": {
         "name": "Einspeisevergütung"
+      },
+      "feed_in_revenue_today_vendor": {
+        "name": "Einspeisevergütung heute (1KOMMA5°)",
+        "state_attributes": {
+          "without_vat": {
+            "name": "Ohne MwSt."
+          }
+        }
       },
       "battery_charge_power_energy": {
         "name": "Batterie Ladeenergie"

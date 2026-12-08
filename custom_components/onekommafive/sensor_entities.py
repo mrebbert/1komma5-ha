@@ -1602,3 +1602,90 @@ class OneKomma5Enwg14aGridFeeCurrentSensor(
             # the spot-price curve. Horizon mirrors current_electricity_price.
             attrs["forecast"] = build_grid_fee_forecast(net, gross, horizon_hours=30)
         return attrs
+
+
+class OneKomma5DayTotalSensor(OneKomma5PriceEntity, SensorEntity):
+    """Vendor-computed day total for supply cost or feed-in earnings (EUR).
+
+    Read from ``MarketPrices.day_supply_cost_total`` /
+    ``day_feed_in_earnings_total`` (SDK 1.6.0), which the price coordinator
+    already fetches for today, so the sensor costs no extra API call. The
+    running total restarts each local day: ``state_class=TOTAL`` with
+    ``last_reset`` at the start of the day the payload belongs to.
+    """
+
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_state_class = SensorStateClass.TOTAL
+    _attr_suggested_display_precision = 2
+
+    # kind -> (translation key, MarketPrices attribute, state field, attribute fields)
+    _KINDS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+        "supply": (
+            "electricity_cost_today_vendor",
+            "day_supply_cost_total",
+            "with_grid_cost_and_vat",
+            (
+                "without_vat",
+                "with_vat",
+                "with_grid_cost",
+                "with_grid_fees",
+                "with_levies",
+            ),
+        ),
+        "feed_in": (
+            "feed_in_revenue_today_vendor",
+            "day_feed_in_earnings_total",
+            "with_vat",
+            ("without_vat",),
+        ),
+    }
+
+    def __init__(
+        self,
+        coordinator: Any,
+        system_id: str,
+        system_name: str,
+        kind: str,
+        *,
+        currency: str = "EUR",
+    ) -> None:
+        key, source, state_field, attr_fields = self._KINDS[kind]
+        super().__init__(coordinator, system_id, system_name, key)
+        self._attr_translation_key = key
+        self._attr_icon = "mdi:cash-multiple" if kind == "supply" else "mdi:cash-plus"
+        self._attr_native_unit_of_measurement = currency
+        self._source = source
+        self._state_field = state_field
+        self._attr_fields = attr_fields
+
+    def _breakdown(self) -> Any:
+        data = self.coordinator.data
+        if data is None:
+            return None
+        return getattr(data.market_prices, self._source, None)
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """Start of the local day the day totals belong to."""
+        data = self.coordinator.data
+        day = getattr(data, "day", None) if data is not None else None
+        if day is None:
+            return dt_util.start_of_local_day()
+        return dt_util.start_of_local_day(day)
+
+    @property
+    def native_value(self) -> float | None:
+        value = getattr(self._breakdown(), self._state_field, None)
+        return None if value is None else round(float(value), 2)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        breakdown = self._breakdown()
+        if breakdown is None:
+            return None
+        attrs: dict[str, Any] = {}
+        for name in self._attr_fields:
+            value = getattr(breakdown, name, None)
+            if value is not None:
+                attrs[name] = round(float(value), 2)
+        return attrs or None
