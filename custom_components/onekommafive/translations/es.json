@@ -222,6 +222,12 @@
       "heat_pumps_power": {
         "name": "Potencia de bomba de calor"
       },
+      "wallbox_power": {
+        "name": "Potencia de carga"
+      },
+      "heat_pump_power_named": {
+        "name": "Potencia bomba de calor {name}"
+      },
       "acs_power": {
         "name": "Potencia de aire acondicionado"
       },

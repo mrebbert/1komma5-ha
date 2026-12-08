@@ -222,6 +222,12 @@
       "heat_pumps_power": {
         "name": "Wärmepumpenleistung"
       },
+      "wallbox_power": {
+        "name": "Ladeleistung"
+      },
+      "heat_pump_power_named": {
+        "name": "Leistung Wärmepumpe {name}"
+      },
       "acs_power": {
         "name": "Klimaanlagenleistung"
       },

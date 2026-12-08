@@ -222,6 +222,12 @@
       "heat_pumps_power": {
         "name": "Varmepumpeeffekt"
       },
+      "wallbox_power": {
+        "name": "Ladeeffekt"
+      },
+      "heat_pump_power_named": {
+        "name": "Varmepumpe {name} effekt"
+      },
       "acs_power": {
         "name": "Aircondition-effekt"
       },

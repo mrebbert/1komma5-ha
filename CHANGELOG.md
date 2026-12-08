@@ -7,10 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.1.83] - 2026-12-12
 
-New day-total sensors from the 1KOMMA5° API, SDK 1.6.0, a Plotly-based dashboard chart and readiness for the Home Assistant 2026.12 device-info change.
+New day-total sensors from the 1KOMMA5° API, per-device power on multi-wallbox and multi-heat-pump sites, SDK 1.6.0, a Plotly-based dashboard chart and readiness for the Home Assistant 2026.12 device-info change.
 
 ### Added
 - **Today's electricity cost and feed-in revenue as computed by the 1KOMMA5° API.** Two new sensors, `electricity_cost_today_vendor` (gross incl. grid costs and VAT) and `feed_in_revenue_today_vendor`, read the day totals from the price response, so they cost no extra API call. Both reset at local midnight and refresh hourly. Attributes carry the other variants the API reports (without VAT, with VAT, with grid costs, with grid fees, incl. levies). Useful as a cross-check of the power-based `electricity_cost` sensor.
+- **Live power per wallbox and per heat pump on sites with more than one.** `wallbox_<id>_power` sits on each wallbox sub-device, `heat_pump_<id>_power` on the heat-pump sub-device, named after the heat pump. Both read the per-device cards of the live overview, so they cost no extra API call. Sites with one wallbox or one heat pump get no new sensor, since the existing `ev_chargers_power` / `heat_pumps_power` already report that device.
 
 ### Changed
 - **SDK pin bumped to `onekommafive>=1.6.0,<2`** (manifest + pyproject). The SDK follows the 1KOMMA5° API's December 2026 payload changes, including the new location of the grid-connection phase and per-phase current fields. No entity changes.

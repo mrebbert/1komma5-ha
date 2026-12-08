@@ -222,6 +222,12 @@
       "heat_pumps_power": {
         "name": "Heat pump power"
       },
+      "wallbox_power": {
+        "name": "Charging power"
+      },
+      "heat_pump_power_named": {
+        "name": "Heat pump {name} power"
+      },
       "acs_power": {
         "name": "Air conditioning power"
       },

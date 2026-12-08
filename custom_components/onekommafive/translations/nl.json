@@ -222,6 +222,12 @@
       "heat_pumps_power": {
         "name": "Warmtepompvermogen"
       },
+      "wallbox_power": {
+        "name": "Laadvermogen"
+      },
+      "heat_pump_power_named": {
+        "name": "Vermogen warmtepomp {name}"
+      },
       "acs_power": {
         "name": "Airco-vermogen"
       },

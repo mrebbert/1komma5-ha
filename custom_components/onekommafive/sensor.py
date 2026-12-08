@@ -24,6 +24,7 @@ from .const import (
 )
 from .entity import (
     apply_stable_entity_ids,
+    attach_to_wallbox_sub_device,
     resolve_asset,
     resolve_assets_by_type,
 )
@@ -41,6 +42,7 @@ from .sensor_descriptions import (
 from .sensor_entities import (
     OneKomma5ActiveFeaturesSensor,
     OneKomma5ActiveSubscriptionsSensor,
+    OneKomma5ApplianceLiveSensor,
     OneKomma5CheapestChargingWindowSensor,
     OneKomma5CheapestChargingWindowTomorrowSensor,
     OneKomma5ConsumerCostSensor,
@@ -163,6 +165,50 @@ async def async_setup_entry(
         )
         for adapted in adapted_battery_split
     )
+
+    # Per-device live power, only on multi-device sites: with one wallbox or
+    # one heat pump the per-device card repeats the aggregate sensor.
+    # wallbox_count must match the count the sub-devices were registered with.
+    wallbox_count = len(data.wallboxes)
+    if wallbox_count > 1:
+        entities.extend(
+            OneKomma5ApplianceLiveSensor(
+                live_coordinator,
+                system_id,
+                system_name,
+                "wallbox",
+                wb_id,
+                device_info=attach_to_wallbox_sub_device(
+                    system_id, wb_id, wallbox_count
+                ),
+            )
+            for wb_id in (wb.id for wb in data.wallboxes)
+            if wb_id
+        )
+    status_data = data.system_status_coordinator.data
+    heat_pumps = [
+        a
+        for a in (
+            status_data.assets_by_type_list.get("HEAT_PUMP", [])
+            if status_data is not None
+            else []
+        )
+        if getattr(a, "id", None)
+    ]
+    if len(heat_pumps) > 1:
+        entities.extend(
+            OneKomma5ApplianceLiveSensor(
+                live_coordinator,
+                system_id,
+                system_name,
+                "heat_pump",
+                hp.id,
+                asset=_resolve_asset("heat_pump"),
+                parent_device_id=data.system_device_id,
+                label=getattr(hp, "name", None) or str(index),
+            )
+            for index, hp in enumerate(heat_pumps, start=1)
+        )
 
     # Price sensors
     entities.extend(

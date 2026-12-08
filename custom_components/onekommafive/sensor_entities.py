@@ -35,8 +35,9 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfEnergy
+from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
 from homeassistant.core import callback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -1689,3 +1690,67 @@ class OneKomma5DayTotalSensor(OneKomma5PriceEntity, SensorEntity):
             if value is not None:
                 attrs[name] = round(float(value), 2)
         return attrs or None
+
+
+class OneKomma5ApplianceLiveSensor(OneKomma5Entity, SensorEntity):
+    """Live power of one wallbox or heat pump on a multi-device site.
+
+    Reads the per-device card from ``LiveOverview.ev_chargers`` /
+    ``heat_pumps`` (SDK 1.6.0, ``summaryCards``) whose ``applianceId`` equals
+    the wallbox's ``Wallbox.id`` and the heat pump's ``Asset.id``. Only
+    created when a site has more than one device of the kind: with a single
+    device the card repeats the aggregate ``ev_chargers_power`` /
+    ``heat_pumps_power`` sensor.
+    """
+
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfPower.WATT
+    _attr_suggested_display_precision = 0
+
+    # kind -> (LiveOverview list attribute, translation key)
+    _KINDS: dict[str, tuple[str, str]] = {
+        "wallbox": ("ev_chargers", "wallbox_power"),
+        "heat_pump": ("heat_pumps", "heat_pump_power_named"),
+    }
+
+    def __init__(
+        self,
+        coordinator: Any,
+        system_id: str,
+        system_name: str,
+        kind: str,
+        appliance_id: str,
+        *,
+        device_info: DeviceInfo | None = None,
+        asset: Any | None = None,
+        parent_device_id: str | None = None,
+        label: str | None = None,
+    ) -> None:
+        list_attr, translation_key = self._KINDS[kind]
+        super().__init__(
+            coordinator,
+            system_id,
+            system_name,
+            f"{kind}_{appliance_id}_power",
+            device_key=None if device_info is not None else kind,
+            asset=asset,
+            parent_device_id=parent_device_id,
+        )
+        if device_info is not None:
+            self._attr_device_info = device_info
+        self._attr_translation_key = translation_key
+        if label is not None:
+            self._attr_translation_placeholders = {"name": label}
+        self._list_attr = list_attr
+        self._appliance_id = appliance_id
+
+    @property
+    def native_value(self) -> float | None:
+        data = self.coordinator.data
+        if data is None:
+            return None
+        for card in getattr(data.live_overview, self._list_attr, None) or []:
+            if card.appliance_id == self._appliance_id:
+                return cast(float | None, card.power)
+        return None

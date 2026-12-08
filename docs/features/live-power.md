@@ -22,6 +22,8 @@ The twelve live sensors poll the `live_overview` endpoint every 30 seconds. All 
 | AC Power | `acs_power` | W |
 | Self-Sufficiency | `self_sufficiency` | % |
 
+Sites with more than one wallbox or heat pump also get one power sensor per device (since v0.1.83): `wallbox_<id>_power` on each wallbox sub-device and `heat_pump_<id>_power` on the heat-pump sub-device. Sites with a single device keep only the aggregate sensor above.
+
 !!! tip "Self-sufficiency trends"
     Drop the entity into a `statistics-graph` card, or build a [Statistics Helper](https://www.home-assistant.io/integrations/statistics/) for rolling averages. No integration code needed.
 

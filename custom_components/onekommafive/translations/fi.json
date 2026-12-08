@@ -222,6 +222,12 @@
       "heat_pumps_power": {
         "name": "Lämpöpumpun teho"
       },
+      "wallbox_power": {
+        "name": "Latausteho"
+      },
+      "heat_pump_power_named": {
+        "name": "Lämpöpumpun {name} teho"
+      },
       "acs_power": {
         "name": "Ilmastoinnin teho"
       },

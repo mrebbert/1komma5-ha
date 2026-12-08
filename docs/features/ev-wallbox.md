@@ -57,7 +57,7 @@ Trigger on your EV integration's battery-level sensor, assert `is_number`, and `
 
 ## Multi-wallbox topology
 
-Sites with more than one physical wallbox (since v0.1.58) get one sub-device per wallbox, each carrying its own manufacturer / model / firmware and the per-wallbox `wallbox_<id>_connected` binary sensor. The aggregate `wallbox` sub-device still exists and carries `ev_chargers_power`, `ev_charger_cost` and the aggregate `wallbox_connected`. See [Devices & entity structure](../entity-structure.md#multi-wallbox).
+Sites with more than one physical wallbox (since v0.1.58) get one sub-device per wallbox, each carrying its own manufacturer / model / firmware, the per-wallbox `wallbox_<id>_connected` binary sensor and (since v0.1.83) the per-wallbox `wallbox_<id>_power` charging-power sensor in W. The aggregate `wallbox` sub-device still exists and carries `ev_chargers_power`, `ev_charger_cost` and the aggregate `wallbox_connected`. See [Devices & entity structure](../entity-structure.md#multi-wallbox).
 
 ## Supported wallbox hardware
 
