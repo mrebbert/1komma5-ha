@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.83] - 2026-12-12
+
+New day-total sensors from the 1KOMMA5° API, SDK 1.6.0, a Plotly-based dashboard chart and readiness for the Home Assistant 2026.12 device-info change.
+
 ### Added
 - **Today's electricity cost and feed-in revenue as computed by the 1KOMMA5° API.** Two new sensors, `electricity_cost_today_vendor` (gross incl. grid costs and VAT) and `feed_in_revenue_today_vendor`, read the day totals from the price response, so they cost no extra API call. Both reset at local midnight and refresh hourly. Attributes carry the other variants the API reports (without VAT, with VAT, with grid costs, with grid fees, incl. levies). Useful as a cross-check of the power-based `electricity_cost` sensor.
 
@@ -14,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - **No more DeviceInfo deprecation warnings on Home Assistant 2026.12.** Device info is now built in one call and passed to the device registry via `as_dict()` where available, instead of setting or unpacking keys. The old form stops working in Home Assistant 2027.12. Older Home Assistant versions keep working unchanged.
+- **Release ZIP carries `hacs.json` at the top level** for the Home Assistant Marketplace, which reads it from the attached archive.
 
 ## [0.1.82] - 2026-11-26
 
