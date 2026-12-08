@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -38,32 +38,52 @@ if TYPE_CHECKING:
 _HAS_VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
 
 
-def _set_via(
-    di: DeviceInfo,
+def _via_kwargs(
     system_id: str,
     parent_device_id: str | None,
     *,
     parent_identifier: tuple[str, str] | None = None,
-) -> DeviceInfo:
-    """Set the correct via_device* key on ``di`` for the installed HA version.
+) -> dict[str, Any]:
+    """Return the via_device* keyword for the installed HA version.
 
     ``parent_identifier`` is the ``(DOMAIN, identifier-suffix)`` tuple of
     the parent sub-device. When HA lacks ``via_device_id`` (< 2026.7), it's
     used as ``via_device``; when HA supports ``via_device_id``, it's a
     fallback for the same reason. Without it the parent falls back to the
-    system device — correct for asset sub-devices but wrong for vehicle
+    system device, correct for asset sub-devices but wrong for vehicle
     sub-devices parented under a paired wallbox.
+
+    Returned as constructor keywords: HA 2026.12 turned DeviceInfo into a
+    dataclass and deprecates item assignment (removal in 2027.12), while HA
+    before that still ships the TypedDict. Building DeviceInfo in one call
+    works on both.
     """
     if _HAS_VIA_DEVICE_ID and parent_device_id is not None:
-        di["via_device_id"] = parent_device_id
-    elif parent_identifier is not None:
-        # via_device (tuple form) was dropped from DeviceInfo in HA 2026.7+;
-        # the key only exists on legacy installs the runtime guard above
-        # already excluded. Suppress the TypedDict warning for those.
-        di["via_device"] = parent_identifier  # type: ignore[typeddict-unknown-key]
-    else:
-        di["via_device"] = (DOMAIN, system_id)  # type: ignore[typeddict-unknown-key]
-    return di
+        return {"via_device_id": parent_device_id}
+    if parent_identifier is not None:
+        return {"via_device": parent_identifier}
+    return {"via_device": (DOMAIN, system_id)}
+
+
+def _device_info(**fields: Any) -> DeviceInfo:
+    """Build DeviceInfo from keywords chosen at runtime (label, via_device*).
+
+    The keys differ by HA version, which the TypedDict signature cannot
+    express statically; the runtime constructor accepts them on both.
+    """
+    return cast(DeviceInfo, cast(Any, DeviceInfo)(**fields))
+
+
+def device_info_kwargs(di: DeviceInfo) -> dict[str, Any]:
+    """Return the set fields of ``di`` as keywords for ``async_get_or_create``.
+
+    HA 2026.12+ DeviceInfo is a dataclass with ``as_dict()``; unpacking it
+    with ``**`` is deprecated. Older HA ships a TypedDict, a plain dict.
+    """
+    as_dict = getattr(di, "as_dict", None)
+    if callable(as_dict):
+        return cast(dict[str, Any], as_dict())
+    return dict(di)
 
 
 def system_device_info(system_id: str, system_name: str) -> DeviceInfo:
@@ -189,17 +209,19 @@ def asset_device_info(
     asset payload are exposed — never ``id``, ``serial_number``,
     ``network_address`` or asset ``name``.
     """
-    di = DeviceInfo(
+    label: dict[str, Any] = (
+        {"name": explicit_name}
+        if explicit_name is not None
+        else {"translation_key": device_key}
+    )
+    return _device_info(
         identifiers={(DOMAIN, f"{system_id}_{device_key}")},
         manufacturer=getattr(asset, "manufacturer", None) if asset else None,
         model=getattr(asset, "model", None) if asset else None,
         sw_version=getattr(asset, "firmware", None) if asset else None,
+        **label,
+        **_via_kwargs(system_id, parent_device_id),
     )
-    if explicit_name is not None:
-        di["name"] = explicit_name
-    else:
-        di["translation_key"] = device_key
-    return _set_via(di, system_id, parent_device_id)
 
 
 def wallbox_sub_device_key(wallbox_id: str | None, wallbox_count: int) -> str:
@@ -415,16 +437,16 @@ class OneKomma5EVEntity(CoordinatorEntity[OneKomma5LiveCoordinator]):
             if wallbox_device_id is not None
             else data.system_device_id
         )
-        self._attr_device_info = _set_via(
-            DeviceInfo(
-                identifiers={(DOMAIN, f"{system_id}_{self._ev_id}")},
-                translation_key="vehicle",
-                manufacturer=ev.manufacturer(),
-                model=ev.model(),
+        self._attr_device_info = _device_info(
+            identifiers={(DOMAIN, f"{system_id}_{self._ev_id}")},
+            translation_key="vehicle",
+            manufacturer=ev.manufacturer(),
+            model=ev.model(),
+            **_via_kwargs(
+                system_id,
+                via_device_id,
+                parent_identifier=wallbox_parent_identifier,
             ),
-            system_id,
-            via_device_id,
-            parent_identifier=wallbox_parent_identifier,
         )
 
     def _get_ev(self) -> EVCharger | None:

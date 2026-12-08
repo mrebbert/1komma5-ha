@@ -39,6 +39,7 @@ from .coordinator import (
 )
 from .entity import (
     asset_device_info,
+    device_info_kwargs,
     get_emp_type,
     is_1k5_backend,
     system_device_info,
@@ -302,7 +303,7 @@ def _setup_wallbox_sub_devices(
             explicit_name=explicit_name,
         )
         wallbox_device = device_registry.async_get_or_create(
-            config_entry_id=entry.entry_id, **di
+            config_entry_id=entry.entry_id, **device_info_kwargs(di)
         )
         wallbox_device_ids[wb_id] = wallbox_device.id
     return wallbox_device_ids
@@ -410,7 +411,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) ->
     device_registry = dr.async_get(hass)
     parent_device = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
-        **system_device_info(system_id, system_name),
+        **device_info_kwargs(system_device_info(system_id, system_name)),
     )
 
     wallbox_device_ids = _setup_wallbox_sub_devices(
