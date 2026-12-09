@@ -19,6 +19,12 @@ Run this on any computer that has Python and Chrome or Edge. The computer does n
 pipx run --spec "onekommafive[login]" onekommafive-login
 ```
 
+With [uv](https://docs.astral.sh/uv/) installed, this does the same:
+
+```
+uvx --from "onekommafive[login]" onekommafive-login
+```
+
 1. A browser window opens on the 1KOMMA5° sign-in page.
 2. Sign in with your 1KOMMA5° email and password and solve the captcha.
 3. The window closes and the command prints the refresh token on its own line.
@@ -69,7 +75,7 @@ The refresh token grants API access to your 1KOMMA5° account until it is revoke
 
 | Symptom | Fix |
 |---------|-----|
-| `onekommafive-login` reports that Playwright is missing | Run the command exactly as shown, including `--spec "onekommafive[login]"`. |
+| `onekommafive-login` reports that Playwright is missing | Run the command exactly as shown, including `--spec "onekommafive[login]"` (`--from` with `uvx`). |
 | No browser window opens | Pass `--browser msedge` or `--browser chromium`, and check that a graphical session is available. |
 | The command times out | Sign in within the time limit, or raise `--timeout`. |
 | Home Assistant says "refresh token rejected" | The token was copied with extra characters or is no longer valid. Run step 1 again. |
