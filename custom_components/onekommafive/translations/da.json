@@ -4,9 +4,9 @@
       "user": {
         "title": "1KOMMA5° Login",
         "description": "Indtast dine 1KOMMA5°-kontoaftaler.",
-        "data": {
-          "username": "E-mailadresse",
-          "password": "Adgangskode"
+        "menu_options": {
+          "password": "Log in with password (captcha blocks all new logins today)",
+          "refresh_token": "Log in with refresh token (recommended)"
         }
       },
       "system": {
@@ -19,17 +19,63 @@
       "reauth_confirm": {
         "title": "1KOMMA5° gen-autentificering",
         "description": "Dine 1KOMMA5°-loginoplysninger er ikke længere gyldige. Indtast venligst dine nuværende oplysninger.",
-        "data": {
-          "username": "E-mailadresse",
-          "password": "Adgangskode"
+        "menu_options": {
+          "reauth_password": "Log in with password",
+          "reauth_refresh_token": "Log in with refresh token"
         }
       },
       "reconfigure": {
         "title": "Rekonfigurer 1KOMMA5°",
         "description": "Opdater dine 1KOMMA5°-loginoplysninger.",
+        "menu_options": {
+          "reconfigure_password": "Log in with password",
+          "reconfigure_refresh_token": "Log in with refresh token"
+        }
+      },
+      "password": {
+        "title": "1KOMMA5° Login (password)",
+        "description": "Enter your 1KOMMA5° account credentials.",
         "data": {
-          "username": "E-mailadresse",
-          "password": "Adgangskode"
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "refresh_token": {
+        "title": "1KOMMA5° Login (refresh token)",
+        "description": "One-time export from a browser login. See docs/refresh-token-import.md for the step-by-step guide and a one-click bookmarklet.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
+        }
+      },
+      "reauth_password": {
+        "title": "1KOMMA5° re-authentication (password)",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "reauth_refresh_token": {
+        "title": "1KOMMA5° re-authentication (refresh token)",
+        "description": "See docs/refresh-token-import.md for the browser export.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
+        }
+      },
+      "reconfigure_password": {
+        "title": "Reconfigure 1KOMMA5° (password)",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "reconfigure_refresh_token": {
+        "title": "Reconfigure 1KOMMA5° (refresh token)",
+        "description": "See docs/refresh-token-import.md for the browser export.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
         }
       }
     },
@@ -37,7 +83,8 @@
       "cannot_connect": "Kunne ikke oprette forbindelse til 1KOMMA5°-API'en.",
       "invalid_auth": "Ugyldige loginoplysninger.",
       "system_not_found": "Det konfigurerede system er ikke længere tilgængeligt med disse loginoplysninger.",
-      "unknown": "Ukendt fejl."
+      "unknown": "Ukendt fejl.",
+      "invalid_refresh_token": "The refresh token was rejected by the server. Get a fresh one from a new browser login (see docs/refresh-token-import.md)."
     },
     "abort": {
       "already_configured": "Dette system er allerede konfigureret.",

@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Refresh-token login option in the config flow.** 1KOMMA5°'s Auth0 tenant now serves a Cloudflare Turnstile captcha on the login page; headless password login no longer works for new setups. The initial, reauth and reconfigure steps now start with a menu: "Log in with password" (kept, but will typically fail until the vendor removes the captcha) or "Log in with refresh token" (recommended). The refresh-token path accepts a token exported once from a browser login; see `docs/refresh-token-import.md` for the step-by-step guide and a one-click bookmarklet.
+- **Per-entry SDK token cache** at `.storage/onekommafive.token.<entry_id>`. The SDK writes rotated refresh tokens back to this file, so refresh-token setups survive HA restarts even when the Auth0 tenant rotates tokens.
+
+### Changed
+- **SDK pin bumped to `onekommafive>=1.6.1,<2`** (manifest + pyproject). The SDK recognises the captcha response in `Client._login()` and fails fast with a pointer to the refresh-token workflow instead of returning a cryptic HTML error.
+
 ## [0.1.83] - 2026-12-12
 
 New day-total sensors from the 1KOMMA5° API, per-device power on multi-wallbox and multi-heat-pump sites, SDK 1.6.0, a Plotly-based dashboard chart and readiness for the Home Assistant 2026.12 device-info change.

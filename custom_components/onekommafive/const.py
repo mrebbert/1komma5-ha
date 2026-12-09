@@ -4,6 +4,7 @@ DOMAIN = "onekommafive"
 
 CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
+CONF_REFRESH_TOKEN = "refresh_token"
 CONF_SYSTEM_ID = "system_id"
 
 LIVE_UPDATE_INTERVAL_SECONDS = 30

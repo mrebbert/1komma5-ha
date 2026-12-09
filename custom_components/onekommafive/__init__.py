@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -26,7 +27,13 @@ if TYPE_CHECKING:
     )
     from onekommafive.system import System
 
-from .const import CONF_PASSWORD, CONF_SYSTEM_ID, CONF_USERNAME, DOMAIN
+from .const import (
+    CONF_PASSWORD,
+    CONF_REFRESH_TOKEN,
+    CONF_SYSTEM_ID,
+    CONF_USERNAME,
+    DOMAIN,
+)
 from .coordinator import (
     OneKomma5EnergyCoordinator,
     OneKomma5HeartbeatPricesCoordinator,
@@ -138,6 +145,17 @@ async def _safe_afetch[T](label: str, factory: Callable[[], Awaitable[T]]) -> T 
     except Exception as err:
         _LOGGER.warning("%s fetch failed: %s", label, err)
         return None
+
+
+def _token_cache_path(hass: HomeAssistant, entry_id: str) -> Path:
+    """Per-entry SDK token cache under HA's storage dir.
+
+    The SDK's ``token_cache`` is a file under a user-writable path; the HA
+    ``.storage`` dir fits the bill and is already backed up as part of HA
+    snapshots. One file per config entry prevents cross-entry bleed when
+    an account holds multiple systems configured separately.
+    """
+    return Path(hass.config.path(".storage", f"onekommafive.token.{entry_id}"))
 
 
 async def _extract_co2_saved(system: System) -> float | None:
@@ -322,14 +340,37 @@ async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) ->
     from onekommafive.systems import Systems
 
     username: str = entry.data[CONF_USERNAME]
-    password: str = entry.data[CONF_PASSWORD]
+    password: str | None = entry.data.get(CONF_PASSWORD)
+    refresh_token: str | None = entry.data.get(CONF_REFRESH_TOKEN)
     system_id: str = entry.data[CONF_SYSTEM_ID]
 
     session = async_get_clientsession(hass)
     # SDK 1.4.0 routes through the vendor's BFF gateway by default, the
     # route its web app uses. ``ONEKOMMAFIVE_GATEWAY=direct`` reverts to the
     # per-service hosts for triage.
-    client = Client(username, password, session=session)
+    if refresh_token:
+        # Refresh-token entries skip the Auth0 password flow entirely:
+        # seed the SDK's token set so ``get_token`` enters the refresh
+        # branch on first use. The vendor added a Cloudflare Turnstile
+        # captcha to the login page in 2026-12; the refresh path is the
+        # only headless route left for new setups. See
+        # docs/refresh-token-import.md for how the user gets the token.
+        #
+        # ``token_cache`` lets the SDK persist rotated refresh tokens
+        # back to disk, so an Auth0 tenant with rotation enabled keeps
+        # working across HA restarts without manual re-import.
+        cache_path = _token_cache_path(hass, entry.entry_id)
+        client = Client(username, "", session=session, token_cache=cache_path)
+        if not client._token_set:  # noqa: SLF001
+            client._token_set = {  # noqa: SLF001
+                "refresh_token": refresh_token,
+                "access_token": "",
+                "token_type": "Bearer",
+                "expires_in": 0,
+            }
+            client._save_token_cache()  # noqa: SLF001
+    else:
+        client = Client(username, password or "", session=session)
     try:
         system = await Systems(client).get_system(system_id)
         info = await system.info()

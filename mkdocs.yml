@@ -71,6 +71,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Install & setup: install.md
+  - Refresh-token login: refresh-token-import.md
   - Features:
       - Overview: features/index.md
       - Live power & battery: features/live-power.md

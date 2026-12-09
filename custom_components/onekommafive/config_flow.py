@@ -20,6 +20,7 @@ from .const import (
     CONF_CHARGING_WINDOW_DURATION_MINUTES,
     CONF_FEED_IN_TARIFF,
     CONF_PASSWORD,
+    CONF_REFRESH_TOKEN,
     CONF_SYSTEM_ID,
     CONF_USERNAME,
     DEFAULT_CHARGING_WINDOW_DURATION_MINUTES,
@@ -29,10 +30,17 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-STEP_USER_DATA_SCHEMA = vol.Schema(
+STEP_PASSWORD_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_USERNAME): str,
         vol.Required(CONF_PASSWORD): str,
+    }
+)
+
+STEP_REFRESH_TOKEN_DATA_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_USERNAME): str,
+        vol.Required(CONF_REFRESH_TOKEN): str,
     }
 )
 
@@ -63,12 +71,36 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
         """Initialize the config flow."""
         self._username: str = ""
         self._password: str = ""
+        self._refresh_token: str = ""
         self._systems: list[_SystemEntry] = []
+        self._pending_entry_data: dict[str, Any] = {}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the initial step where user enters credentials."""
+        """Entry point: let the user pick password or refresh-token auth.
+
+        The vendor's Auth0 tenant began serving a Cloudflare Turnstile
+        captcha on the login page in 2026-12, so password-based login
+        from a headless client (HA) breaks for new setups. Existing
+        entries keep working via the refresh token already in the
+        token cache; new entries need the token imported from a
+        browser login. See docs/refresh-token-import.md.
+        """
+        return self.async_show_menu(
+            step_id="user",
+            menu_options=["password", "refresh_token"],
+        )
+
+    async def async_step_password(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Legacy credentials form.
+
+        Kept for completeness; will typically fail with ``invalid_auth``
+        until the vendor removes the captcha or exposes the device-code
+        grant.
+        """
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -76,8 +108,7 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
             self._password = user_input[CONF_PASSWORD]
 
             try:
-                # Titles are pre-fetched inside the executor to avoid blocking calls
-                self._systems = await self._async_get_systems(
+                self._systems = await self._async_get_systems_password(
                     self._username, self._password
                 )
             except InvalidAuth:
@@ -88,25 +119,72 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected exception during login")
                 errors["base"] = "unknown"
             else:
-                if len(self._systems) == 1:
-                    entry = self._systems[0]
-                    await self.async_set_unique_id(entry.system_id)
-                    self._abort_if_unique_id_configured()
-                    return self.async_create_entry(
-                        title=entry.title,
-                        data={
-                            CONF_USERNAME: self._username,
-                            CONF_PASSWORD: self._password,
-                            CONF_SYSTEM_ID: entry.system_id,
-                        },
-                    )
-                return await self.async_step_system()
+                return await self._async_finalize_setup(
+                    data={
+                        CONF_USERNAME: self._username,
+                        CONF_PASSWORD: self._password,
+                    },
+                )
 
         return self.async_show_form(
-            step_id="user",
-            data_schema=STEP_USER_DATA_SCHEMA,
+            step_id="password",
+            data_schema=STEP_PASSWORD_DATA_SCHEMA,
             errors=errors,
         )
+
+    async def async_step_refresh_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Token-import form: user pastes a refresh_token from browser login.
+
+        The 1KOMMA5° web app stores a long-lived refresh token after a
+        successful browser login (which solves the captcha interactively).
+        Pasting that token here lets the SDK run refresh-only from then
+        on; no password is stored in the config entry.
+        """
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            self._username = user_input[CONF_USERNAME]
+            self._refresh_token = user_input[CONF_REFRESH_TOKEN].strip()
+
+            try:
+                self._systems = await self._async_get_systems_refresh(
+                    self._username, self._refresh_token
+                )
+            except InvalidAuth:
+                errors["base"] = "invalid_refresh_token"
+            except CannotConnect:
+                errors["base"] = "cannot_connect"
+            except Exception:
+                _LOGGER.exception("Unexpected exception during refresh-token import")
+                errors["base"] = "unknown"
+            else:
+                return await self._async_finalize_setup(
+                    data={
+                        CONF_USERNAME: self._username,
+                        CONF_REFRESH_TOKEN: self._refresh_token,
+                    },
+                )
+
+        return self.async_show_form(
+            step_id="refresh_token",
+            data_schema=STEP_REFRESH_TOKEN_DATA_SCHEMA,
+            errors=errors,
+        )
+
+    async def _async_finalize_setup(self, data: dict[str, Any]) -> ConfigFlowResult:
+        """Create the config entry, or route to system-picker on multi-system."""
+        if len(self._systems) == 1:
+            entry = self._systems[0]
+            await self.async_set_unique_id(entry.system_id)
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title=entry.title,
+                data={**data, CONF_SYSTEM_ID: entry.system_id},
+            )
+        self._pending_entry_data = data
+        return await self.async_step_system()
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         """Handle re-authentication when credentials become invalid."""
@@ -115,10 +193,32 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show form for new credentials and update the entry."""
-        return await self._async_credentials_step(
+        """Pick re-authentication method (password or refresh-token)."""
+        if user_input is None:
+            return self.async_show_menu(
+                step_id="reauth_confirm",
+                menu_options=["reauth_password", "reauth_refresh_token"],
+            )
+        return await self.async_step_reauth_password(user_input)
+
+    async def async_step_reauth_password(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Re-auth: password form."""
+        return await self._async_password_credentials_step(
             entry=self._get_reauth_entry(),
-            step_id="reauth_confirm",
+            step_id="reauth_password",
+            user_input=user_input,
+            log_label="reauth",
+        )
+
+    async def async_step_reauth_refresh_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Re-auth: refresh-token form."""
+        return await self._async_refresh_token_credentials_step(
+            entry=self._get_reauth_entry(),
+            step_id="reauth_refresh_token",
             user_input=user_input,
             log_label="reauth",
         )
@@ -126,33 +226,49 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Allow the user to update credentials proactively."""
-        return await self._async_credentials_step(
+        """Pick reconfigure method (password or refresh-token)."""
+        if user_input is None:
+            return self.async_show_menu(
+                step_id="reconfigure",
+                menu_options=["reconfigure_password", "reconfigure_refresh_token"],
+            )
+        return await self.async_step_reconfigure_password(user_input)
+
+    async def async_step_reconfigure_password(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Reconfigure: password form."""
+        return await self._async_password_credentials_step(
             entry=self._get_reconfigure_entry(),
-            step_id="reconfigure",
+            step_id="reconfigure_password",
             user_input=user_input,
             log_label="reconfigure",
         )
 
-    async def _async_credentials_step(
+    async def async_step_reconfigure_refresh_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Reconfigure: refresh-token form."""
+        return await self._async_refresh_token_credentials_step(
+            entry=self._get_reconfigure_entry(),
+            step_id="reconfigure_refresh_token",
+            user_input=user_input,
+            log_label="reconfigure",
+        )
+
+    async def _async_password_credentials_step(
         self,
         entry: Any,
         step_id: str,
         user_input: dict[str, Any] | None,
         log_label: str,
     ) -> ConfigFlowResult:
-        """Shared form handler for reauth and reconfigure flows.
-
-        Both flows present the same credential form, validate against the
-        existing system_id and call ``async_update_reload_and_abort`` on
-        success.  Only the step_id, the log label and which entry-getter
-        produced ``entry`` differ between them.
-        """
+        """Shared form handler for the password variant of reauth/reconfigure."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
             try:
-                systems = await self._async_get_systems(
+                systems = await self._async_get_systems_password(
                     user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
                 )
             except InvalidAuth:
@@ -167,11 +283,14 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
                 if not any(s.system_id == existing_system_id for s in systems):
                     errors["base"] = "system_not_found"
                 else:
+                    # Password flow resets any previously stored refresh_token;
+                    # the new password is the sole credential now.
                     return self.async_update_reload_and_abort(
                         entry,
                         data_updates={
                             CONF_USERNAME: user_input[CONF_USERNAME],
                             CONF_PASSWORD: user_input[CONF_PASSWORD],
+                            CONF_REFRESH_TOKEN: None,
                         },
                     )
 
@@ -181,6 +300,55 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_USERNAME, default=entry.data[CONF_USERNAME]): str,
                     vol.Required(CONF_PASSWORD): str,
+                }
+            ),
+            errors=errors,
+        )
+
+    async def _async_refresh_token_credentials_step(
+        self,
+        entry: Any,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        log_label: str,
+    ) -> ConfigFlowResult:
+        """Shared form handler for the refresh-token variant of reauth/reconfigure."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            try:
+                systems = await self._async_get_systems_refresh(
+                    user_input[CONF_USERNAME],
+                    user_input[CONF_REFRESH_TOKEN].strip(),
+                )
+            except InvalidAuth:
+                errors["base"] = "invalid_refresh_token"
+            except CannotConnect:
+                errors["base"] = "cannot_connect"
+            except Exception:
+                _LOGGER.exception("Unexpected exception during %s", log_label)
+                errors["base"] = "unknown"
+            else:
+                existing_system_id = entry.data[CONF_SYSTEM_ID]
+                if not any(s.system_id == existing_system_id for s in systems):
+                    errors["base"] = "system_not_found"
+                else:
+                    # Refresh-token flow retires any previously stored password.
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        data_updates={
+                            CONF_USERNAME: user_input[CONF_USERNAME],
+                            CONF_REFRESH_TOKEN: user_input[CONF_REFRESH_TOKEN].strip(),
+                            CONF_PASSWORD: None,
+                        },
+                    )
+
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_USERNAME, default=entry.data[CONF_USERNAME]): str,
+                    vol.Required(CONF_REFRESH_TOKEN): str,
                 }
             ),
             errors=errors,
@@ -197,11 +365,7 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=entry.title,
-                data={
-                    CONF_USERNAME: self._username,
-                    CONF_PASSWORD: self._password,
-                    CONF_SYSTEM_ID: system_id,
-                },
+                data={**self._pending_entry_data, CONF_SYSTEM_ID: system_id},
             )
 
         system_options = {e.system_id: e.title for e in self._systems}
@@ -212,17 +376,46 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
         )
 
-    async def _async_get_systems(
+    async def _async_get_systems_password(
         self, username: str, password: str
     ) -> list[_SystemEntry]:
-        """Authenticate against the async SDK and materialise per-system titles."""
+        """Authenticate with password via the SDK and materialise titles."""
         from onekommafive.client import Client
+
+        session = async_get_clientsession(self.hass)
+        client = Client(username, password, session=session)
+        return await self._async_collect_systems(client)
+
+    async def _async_get_systems_refresh(
+        self, username: str, refresh_token: str
+    ) -> list[_SystemEntry]:
+        """Authenticate with a refresh token: seed the SDK's token set, then call.
+
+        The SDK's ``Client`` requires a password for construction, but the
+        refresh path never consults it when ``_token_set["refresh_token"]``
+        is already populated. We hand in an empty password and seed the
+        token set directly, which triggers refresh-only behaviour.
+        """
+        from onekommafive.client import Client
+
+        session = async_get_clientsession(self.hass)
+        client = Client(username, "", session=session)
+        # Seed just enough to make ``get_token`` take the refresh branch:
+        # access_token is intentionally missing/expired so ``_is_token_expiring``
+        # returns True and ``_refresh_token`` is invoked on first use.
+        client._token_set = {  # noqa: SLF001
+            "refresh_token": refresh_token,
+            "access_token": "",
+            "token_type": "Bearer",
+            "expires_in": 0,
+        }
+        return await self._async_collect_systems(client)
+
+    async def _async_collect_systems(self, client: Any) -> list[_SystemEntry]:
+        """Shared auth-error handling: one ``get_systems`` call, one error map."""
         from onekommafive.errors import AuthenticationError, RequestError
         from onekommafive.systems import Systems
 
-        session = async_get_clientsession(self.hass)
-        # Match the runtime client in __init__.py: SDK default routing.
-        client = Client(username, password, session=session)
         try:
             systems = await Systems(client).get_systems()
             entries: list[_SystemEntry] = []
@@ -231,13 +424,6 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
                 entries.append(_SystemEntry(system=s, system_id=s.id(), title=title))
             return entries
         except AuthenticationError as err:
-            # Surface the SDK's error context (Auth0 step + HTTP body or status)
-            # so Issue reports carry something more actionable than
-            # "Starting OAuth2 PKCE login" followed by silence. The config-flow
-            # user still sees the generic "invalid_auth" form; operators get
-            # the detail in home-assistant.log at WARNING level. HTML bodies
-            # (Auth0 Universal Login re-render on step-2 failure) are reduced
-            # to their <title>; non-HTML bodies are clipped at 300 chars.
             _LOGGER.warning(
                 "1KOMMA5° authentication failed: %s", _summarize_sdk_error(err)
             )
