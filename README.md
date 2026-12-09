@@ -55,7 +55,7 @@ One-click open:
 
 1. **Settings → Devices & Services → Add Integration**
 2. Search for **1KOMMA5°**
-3. Enter your 1KOMMA5° account e-mail and password
+3. Choose **Log in with refresh token** and enter your 1KOMMA5° e-mail and the token from `onekommafive-login` (1KOMMA5° shows a captcha on its login page, so password login no longer works for new setups; see the [refresh-token guide](docs/refresh-token-import.md))
 4. If your account has multiple systems, pick the one you want
 
 Credentials are stored securely in the Home Assistant config entry. Sensors appear within seconds.

@@ -158,6 +158,11 @@ def _token_cache_path(hass: HomeAssistant, entry_id: str) -> Path:
     return Path(hass.config.path(".storage", f"onekommafive.token.{entry_id}"))
 
 
+def _remove_token_cache(path: Path) -> None:
+    """Delete a per-entry token cache file; a missing file is fine."""
+    path.unlink(missing_ok=True)
+
+
 async def _extract_co2_saved(system: System) -> float | None:
     """Return lifetime CO2 saved in kg from get_impact_overview, or None on failure."""
     impact = await _safe_afetch("Impact overview", system.get_impact_overview)
@@ -349,28 +354,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) ->
     # route its web app uses. ``ONEKOMMAFIVE_GATEWAY=direct`` reverts to the
     # per-service hosts for triage.
     if refresh_token:
-        # Refresh-token entries skip the Auth0 password flow entirely:
-        # seed the SDK's token set so ``get_token`` enters the refresh
-        # branch on first use. The vendor added a Cloudflare Turnstile
-        # captcha to the login page in 2026-12; the refresh path is the
-        # only headless route left for new setups. See
-        # docs/refresh-token-import.md for how the user gets the token.
-        #
-        # ``token_cache`` lets the SDK persist rotated refresh tokens
-        # back to disk, so an Auth0 tenant with rotation enabled keeps
-        # working across HA restarts without manual re-import.
-        cache_path = _token_cache_path(hass, entry.entry_id)
-        client = Client(username, "", session=session, token_cache=cache_path)
-        if not client._token_set:  # noqa: SLF001
-            client._token_set = {  # noqa: SLF001
-                "refresh_token": refresh_token,
-                "access_token": "",
-                "token_type": "Bearer",
-                "expires_in": 0,
-            }
-            client._save_token_cache()  # noqa: SLF001
+        # Refresh-token entries skip the Auth0 password flow entirely. The
+        # vendor put a Cloudflare Turnstile captcha on the login page in
+        # 2026-12, so the token comes from a browser login done once with
+        # ``onekommafive-login`` (see docs/refresh-token-import.md). The
+        # explicit token replaces whatever an older cache file holds, so a
+        # reauth with a fresh token cannot fall back to a dead one. The SDK
+        # reads and writes the cache off the event loop.
+        client = Client.from_refresh_token(
+            username,
+            refresh_token,
+            session=session,
+            token_cache=_token_cache_path(hass, entry.entry_id),
+        )
     else:
         client = Client(username, password or "", session=session)
+        # A password entry never reads the token cache; drop a file left over
+        # from an earlier refresh-token setup so no stale credential stays.
+        await hass.async_add_executor_job(
+            _remove_token_cache, _token_cache_path(hass, entry.entry_id)
+        )
     try:
         system = await Systems(client).get_system(system_id)
         info = await system.info()
@@ -507,6 +510,13 @@ async def _async_options_updated(
 ) -> None:
     """Reload the integration on options change so option-driven entities re-init."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) -> None:
+    """Delete the entry's token cache so no refresh token stays on disk."""
+    await hass.async_add_executor_job(
+        _remove_token_cache, _token_cache_path(hass, entry.entry_id)
+    )
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) -> bool:

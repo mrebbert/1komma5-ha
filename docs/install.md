@@ -32,10 +32,10 @@ Under **Settings → Devices & Services → 1KOMMA5° → Configure**:
 
 Two flows preserve sensor history, restored states and Energy Dashboard configuration:
 
-- **Re-authentication** — When 1KOMMA5° rejects auth (e.g. after a password change), HA shows a *Re-authentication required* notice. Click it, enter the new password, done.
+- **Re-authentication**: When 1KOMMA5° rejects auth (e.g. after a password change), HA shows a *Re-authentication required* notice. Click it, choose **Log in with refresh token** and paste a fresh token (see the [refresh-token guide](refresh-token-import.md)). The password option still exists but the vendor's captcha blocks it for new logins.
 - **Reconfigure** — Proactively via **Settings → Devices & Services → 1KOMMA5°** → ⋮ menu → **Reconfigure**.
 
-Both flows reuse the shared `_async_credentials_step` and preserve the `system_id` of the entry; HA raises a clear error if the account no longer has that system.
+Both flows preserve the `system_id` of the entry; HA raises a clear error if the account no longer has that system. Switching between password and refresh token replaces the stored credential, so an entry never holds both.
 
 ## Removing the integration
 

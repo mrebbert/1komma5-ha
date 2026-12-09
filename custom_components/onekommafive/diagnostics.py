@@ -20,10 +20,17 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
 from . import OneKomma5ConfigEntry
-from .const import CONF_PASSWORD, CONF_SYSTEM_ID, CONF_USERNAME
+from .const import CONF_PASSWORD, CONF_REFRESH_TOKEN, CONF_SYSTEM_ID, CONF_USERNAME
 from .entity import asset_redacted_dict, get_emp_type, is_1k5_backend
 
-TO_REDACT = {CONF_USERNAME, CONF_PASSWORD, CONF_SYSTEM_ID, "system_id", "unique_id"}
+TO_REDACT = {
+    CONF_USERNAME,
+    CONF_PASSWORD,
+    CONF_REFRESH_TOKEN,
+    CONF_SYSTEM_ID,
+    "system_id",
+    "unique_id",
+}
 
 
 def _null_safe(fn: Callable[[Any], dict[str, Any]]) -> Callable[[Any], dict[str, Any]]:

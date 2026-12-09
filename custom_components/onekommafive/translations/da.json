@@ -42,7 +42,7 @@
       },
       "refresh_token": {
         "title": "1KOMMA5° Login (refresh token)",
-        "description": "One-time export from a browser login. See docs/refresh-token-import.md for the step-by-step guide and a one-click bookmarklet.",
+        "description": "Run onekommafive-login once on a computer with Chrome or Edge and paste the token it prints. Steps: docs/refresh-token-import.md.",
         "data": {
           "username": "Email address",
           "refresh_token": "Refresh token"
@@ -57,7 +57,7 @@
       },
       "reauth_refresh_token": {
         "title": "1KOMMA5° re-authentication (refresh token)",
-        "description": "See docs/refresh-token-import.md for the browser export.",
+        "description": "Get a fresh token with onekommafive-login, see docs/refresh-token-import.md.",
         "data": {
           "username": "Email address",
           "refresh_token": "Refresh token"
@@ -72,7 +72,7 @@
       },
       "reconfigure_refresh_token": {
         "title": "Reconfigure 1KOMMA5° (refresh token)",
-        "description": "See docs/refresh-token-import.md for the browser export.",
+        "description": "Get a fresh token with onekommafive-login, see docs/refresh-token-import.md.",
         "data": {
           "username": "Email address",
           "refresh_token": "Refresh token"
@@ -84,7 +84,7 @@
       "invalid_auth": "Ugyldige loginoplysninger.",
       "system_not_found": "Det konfigurerede system er ikke længere tilgængeligt med disse loginoplysninger.",
       "unknown": "Ukendt fejl.",
-      "invalid_refresh_token": "The refresh token was rejected by the server. Get a fresh one from a new browser login (see docs/refresh-token-import.md)."
+      "invalid_refresh_token": "The refresh token was rejected by the server. Get a fresh one with onekommafive-login (see docs/refresh-token-import.md)."
     },
     "abort": {
       "already_configured": "Dette system er allerede konfigureret.",

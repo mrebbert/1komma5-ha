@@ -5,23 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Added
-- **Refresh-token login option in the config flow.** 1KOMMA5°'s Auth0 tenant now serves a Cloudflare Turnstile captcha on the login page; headless password login no longer works for new setups. The initial, reauth and reconfigure steps now start with a menu: "Log in with password" (kept, but will typically fail until the vendor removes the captcha) or "Log in with refresh token" (recommended). The refresh-token path accepts a token exported once from a browser login; see `docs/refresh-token-import.md` for the step-by-step guide and a one-click bookmarklet.
-- **Per-entry SDK token cache** at `.storage/onekommafive.token.<entry_id>`. The SDK writes rotated refresh tokens back to this file, so refresh-token setups survive HA restarts even when the Auth0 tenant rotates tokens.
-
-### Changed
-- **SDK pin bumped to `onekommafive>=1.6.1,<2`** (manifest + pyproject). The SDK recognises the captcha response in `Client._login()` and fails fast with a pointer to the refresh-token workflow instead of returning a cryptic HTML error.
-
 ## [0.1.83] - 2026-12-12
 
-New day-total sensors from the 1KOMMA5° API, per-device power on multi-wallbox and multi-heat-pump sites, SDK 1.6.0, a Plotly-based dashboard chart and readiness for the Home Assistant 2026.12 device-info change.
+Refresh-token login for new setups while the vendor's login page shows a captcha, new day-total sensors from the 1KOMMA5° API, per-device power on multi-wallbox and multi-heat-pump sites, SDK 1.6.2, a Plotly-based dashboard chart and readiness for the Home Assistant 2026.12 device-info change.
 
 ### Added
+- **Refresh-token login in the config flow.** 1KOMMA5°'s login page now shows a Cloudflare Turnstile captcha, so password login no longer works for new setups. The initial, reauth and reconfigure steps start with a menu: log in with password (kept, but blocked by the captcha) or log in with a refresh token (recommended). A person signs in once in a real browser with the SDK's `onekommafive-login` command and pastes the printed token into Home Assistant. Existing setups keep refreshing without any change. Steps: `docs/refresh-token-import.md`. Home Assistant stores the token in the config entry, keeps no password, redacts the token in diagnostics and deletes its token cache file when the integration is removed.
 - **Today's electricity cost and feed-in revenue as computed by the 1KOMMA5° API.** Two new sensors, `electricity_cost_today_vendor` (gross incl. grid costs and VAT) and `feed_in_revenue_today_vendor`, read the day totals from the price response, so they cost no extra API call. Both reset at local midnight and refresh hourly. Attributes carry the other variants the API reports (without VAT, with VAT, with grid costs, with grid fees, incl. levies). Useful as a cross-check of the power-based `electricity_cost` sensor.
 - **Live power per wallbox and per heat pump on sites with more than one.** `wallbox_<id>_power` sits on each wallbox sub-device, `heat_pump_<id>_power` on the heat-pump sub-device, named after the heat pump. Both read the per-device cards of the live overview, so they cost no extra API call. Sites with one wallbox or one heat pump get no new sensor, since the existing `ev_chargers_power` / `heat_pumps_power` already report that device.
 
 ### Changed
-- **SDK pin bumped to `onekommafive>=1.6.0,<2`** (manifest + pyproject). The SDK follows the 1KOMMA5° API's December 2026 payload changes, including the new location of the grid-connection phase and per-phase current fields. No entity changes.
+- **SDK pin bumped to `onekommafive>=1.6.2,<2`** (manifest + pyproject). The SDK follows the 1KOMMA5° API's December 2026 payload changes, including the new location of the grid-connection phase and per-phase current fields, and adds the public refresh-token login used above. No entity changes.
 - **Dashboard: the 30-hour price-forecast chart uses the Plotly Graph Card (`custom:plotly-graph`) instead of `apexcharts-card`**, which was archived. Install "Plotly Graph Card" via HACS → Frontend; `apexcharts-card` is no longer needed. Bars are green / orange / red by thirds of the window's price range (cheapest third green) instead of fixed EUR thresholds, which coloured every bar red on all-in prices; a dotted line marks the current time and the title shows the current price.
 
 ### Fixed

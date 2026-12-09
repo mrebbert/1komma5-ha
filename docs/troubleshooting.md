@@ -17,6 +17,7 @@ fastest path to a diagnosis.
 
 **Checks:**
 
+0. If the log or the form mentions a captcha (Cloudflare Turnstile), password login is blocked by the vendor. Use **Log in with refresh token**; see the [refresh-token guide](refresh-token-import.md).
 1. Verify the credentials by logging into the 1KOMMA5° mobile app with the
    same user and password.
 2. Check `home-assistant.log` for the WARNING line emitted since v0.1.68 —

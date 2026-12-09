@@ -19,7 +19,7 @@
       },
       "refresh_token": {
         "title": "1KOMMA5° Anmeldung (Refresh-Token)",
-        "description": "Einmaliger Export aus einem Browser-Login. Die Schritt-für-Schritt-Anleitung samt Bookmarklet liegt im Repository unter docs/refresh-token-import.md.",
+        "description": "Führe onekommafive-login einmal auf einem Rechner mit Chrome oder Edge aus und füge den ausgegebenen Token ein. Anleitung: docs/refresh-token-import.md.",
         "data": {
           "username": "E-Mail-Adresse",
           "refresh_token": "Refresh-Token"
@@ -49,7 +49,7 @@
       },
       "reauth_refresh_token": {
         "title": "1KOMMA5° Re-Authentifizierung (Refresh-Token)",
-        "description": "Siehe docs/refresh-token-import.md für den Export aus dem Browser.",
+        "description": "Hol dir mit onekommafive-login einen frischen Token, siehe docs/refresh-token-import.md.",
         "data": {
           "username": "E-Mail-Adresse",
           "refresh_token": "Refresh-Token"
@@ -72,7 +72,7 @@
       },
       "reconfigure_refresh_token": {
         "title": "1KOMMA5° neu konfigurieren (Refresh-Token)",
-        "description": "Siehe docs/refresh-token-import.md für den Export aus dem Browser.",
+        "description": "Hol dir mit onekommafive-login einen frischen Token, siehe docs/refresh-token-import.md.",
         "data": {
           "username": "E-Mail-Adresse",
           "refresh_token": "Refresh-Token"
@@ -82,7 +82,7 @@
     "error": {
       "cannot_connect": "Verbindung zur 1KOMMA5°-API fehlgeschlagen.",
       "invalid_auth": "Ungültige Anmeldedaten.",
-      "invalid_refresh_token": "Der Refresh-Token wird vom Server nicht akzeptiert. Hol dir einen frischen Token aus einem neuen Browser-Login (siehe docs/refresh-token-import.md).",
+      "invalid_refresh_token": "Der Refresh-Token wird vom Server nicht akzeptiert. Hol dir mit onekommafive-login einen frischen Token (siehe docs/refresh-token-import.md).",
       "system_not_found": "Das konfigurierte System ist mit diesen Anmeldedaten nicht mehr erreichbar.",
       "unknown": "Unbekannter Fehler."
     },

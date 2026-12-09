@@ -85,7 +85,8 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
         from a headless client (HA) breaks for new setups. Existing
         entries keep working via the refresh token already in the
         token cache; new entries need the token imported from a
-        browser login. See docs/refresh-token-import.md.
+        browser login done once with ``onekommafive-login``. See
+        docs/refresh-token-import.md.
         """
         return self.async_show_menu(
             step_id="user",
@@ -389,26 +390,11 @@ class OneKomma5ConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_get_systems_refresh(
         self, username: str, refresh_token: str
     ) -> list[_SystemEntry]:
-        """Authenticate with a refresh token: seed the SDK's token set, then call.
-
-        The SDK's ``Client`` requires a password for construction, but the
-        refresh path never consults it when ``_token_set["refresh_token"]``
-        is already populated. We hand in an empty password and seed the
-        token set directly, which triggers refresh-only behaviour.
-        """
+        """Authenticate with a refresh token and materialise per-system titles."""
         from onekommafive.client import Client
 
         session = async_get_clientsession(self.hass)
-        client = Client(username, "", session=session)
-        # Seed just enough to make ``get_token`` take the refresh branch:
-        # access_token is intentionally missing/expired so ``_is_token_expiring``
-        # returns True and ``_refresh_token`` is invoked on first use.
-        client._token_set = {  # noqa: SLF001
-            "refresh_token": refresh_token,
-            "access_token": "",
-            "token_type": "Bearer",
-            "expires_in": 0,
-        }
+        client = Client.from_refresh_token(username, refresh_token, session=session)
         return await self._async_collect_systems(client)
 
     async def _async_collect_systems(self, client: Any) -> list[_SystemEntry]:
