@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -26,7 +27,13 @@ if TYPE_CHECKING:
     )
     from onekommafive.system import System
 
-from .const import CONF_PASSWORD, CONF_SYSTEM_ID, CONF_USERNAME, DOMAIN
+from .const import (
+    CONF_PASSWORD,
+    CONF_REFRESH_TOKEN,
+    CONF_SYSTEM_ID,
+    CONF_USERNAME,
+    DOMAIN,
+)
 from .coordinator import (
     OneKomma5EnergyCoordinator,
     OneKomma5HeartbeatPricesCoordinator,
@@ -138,6 +145,22 @@ async def _safe_afetch[T](label: str, factory: Callable[[], Awaitable[T]]) -> T 
     except Exception as err:
         _LOGGER.warning("%s fetch failed: %s", label, err)
         return None
+
+
+def _token_cache_path(hass: HomeAssistant, entry_id: str) -> Path:
+    """Per-entry SDK token cache under HA's storage dir.
+
+    The SDK's ``token_cache`` is a file under a user-writable path; the HA
+    ``.storage`` dir fits the bill and is already backed up as part of HA
+    snapshots. One file per config entry prevents cross-entry bleed when
+    an account holds multiple systems configured separately.
+    """
+    return Path(hass.config.path(".storage", f"onekommafive.token.{entry_id}"))
+
+
+def _remove_token_cache(path: Path) -> None:
+    """Delete a per-entry token cache file; a missing file is fine."""
+    path.unlink(missing_ok=True)
 
 
 async def _extract_co2_saved(system: System) -> float | None:
@@ -322,14 +345,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) ->
     from onekommafive.systems import Systems
 
     username: str = entry.data[CONF_USERNAME]
-    password: str = entry.data[CONF_PASSWORD]
+    password: str | None = entry.data.get(CONF_PASSWORD)
+    refresh_token: str | None = entry.data.get(CONF_REFRESH_TOKEN)
     system_id: str = entry.data[CONF_SYSTEM_ID]
 
     session = async_get_clientsession(hass)
     # SDK 1.4.0 routes through the vendor's BFF gateway by default, the
     # route its web app uses. ``ONEKOMMAFIVE_GATEWAY=direct`` reverts to the
     # per-service hosts for triage.
-    client = Client(username, password, session=session)
+    if refresh_token:
+        # Refresh-token entries skip the Auth0 password flow entirely. The
+        # vendor put a Cloudflare Turnstile captcha on the login page in
+        # 2026-12, so the token comes from a browser login done once with
+        # ``onekommafive-login`` (see docs/refresh-token-import.md). The
+        # explicit token replaces whatever an older cache file holds, so a
+        # reauth with a fresh token cannot fall back to a dead one. The SDK
+        # reads and writes the cache off the event loop.
+        client = Client.from_refresh_token(
+            username,
+            refresh_token,
+            session=session,
+            token_cache=_token_cache_path(hass, entry.entry_id),
+        )
+    else:
+        client = Client(username, password or "", session=session)
+        # A password entry never reads the token cache; drop a file left over
+        # from an earlier refresh-token setup so no stale credential stays.
+        await hass.async_add_executor_job(
+            _remove_token_cache, _token_cache_path(hass, entry.entry_id)
+        )
     try:
         system = await Systems(client).get_system(system_id)
         info = await system.info()
@@ -466,6 +510,13 @@ async def _async_options_updated(
 ) -> None:
     """Reload the integration on options change so option-driven entities re-init."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) -> None:
+    """Delete the entry's token cache so no refresh token stays on disk."""
+    await hass.async_add_executor_job(
+        _remove_token_cache, _token_cache_path(hass, entry.entry_id)
+    )
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) -> bool:

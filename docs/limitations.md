@@ -7,6 +7,10 @@ description: Four cloud-API and HA realities the integration cannot design aroun
 
 Four cloud-API and HA realities the integration cannot design around. Documenting them here so nobody wastes time modelling them as bugs.
 
+## Sign-in needs a browser once
+
+The vendor's captcha means the first sign-in, and every sign-in after an invalidated token, needs a person at a computer with Python and Chrome or Edge. Home Assistant itself cannot sign in. The vendor does not state how long a refresh token stays valid, so the integration may ask for a new one at some point. See the [refresh-token guide](refresh-token-import.md).
+
 ## Optimization binaries reflect the Cloud recommendation, not the local HEMS
 
 `binary_sensor.<sys>_optimization_battery_grid_charge` and `binary_sensor.<sys>_heatpump_recommendation` mirror the latest `Decision` returned by the AI endpoint: what 1KOMMA5°'s Cloud AI thinks *should* happen. The Heartbeat HEMS decides locally whether to act; the two can diverge for days. Owner-verified example (2026-09-10): heat-pump-recommended stayed `off` while SG-Ready ran the pump anyway. Automations that assume `recommended = on ⇔ device runs` will be wrong.

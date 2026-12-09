@@ -4,9 +4,9 @@
       "user": {
         "title": "1KOMMA5° Inloggning",
         "description": "Ange dina inloggningsuppgifter för 1KOMMA5°-kontot.",
-        "data": {
-          "username": "E-postadress",
-          "password": "Lösenord"
+        "menu_options": {
+          "password": "Log in with password (captcha blocks all new logins today)",
+          "refresh_token": "Log in with refresh token (recommended)"
         }
       },
       "system": {
@@ -19,17 +19,63 @@
       "reauth_confirm": {
         "title": "1KOMMA5° återautentisering",
         "description": "Dina inloggningsuppgifter för 1KOMMA5° är inte längre giltiga. Ange dina aktuella uppgifter.",
-        "data": {
-          "username": "E-postadress",
-          "password": "Lösenord"
+        "menu_options": {
+          "reauth_password": "Log in with password",
+          "reauth_refresh_token": "Log in with refresh token"
         }
       },
       "reconfigure": {
         "title": "Konfigurera om 1KOMMA5°",
         "description": "Uppdatera dina inloggningsuppgifter för 1KOMMA5°.",
+        "menu_options": {
+          "reconfigure_password": "Log in with password",
+          "reconfigure_refresh_token": "Log in with refresh token"
+        }
+      },
+      "password": {
+        "title": "1KOMMA5° Login (password)",
+        "description": "Enter your 1KOMMA5° account credentials.",
         "data": {
-          "username": "E-postadress",
-          "password": "Lösenord"
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "refresh_token": {
+        "title": "1KOMMA5° Login (refresh token)",
+        "description": "Run onekommafive-login once on a computer with Chrome or Edge and paste the token it prints. Steps: docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
+        }
+      },
+      "reauth_password": {
+        "title": "1KOMMA5° re-authentication (password)",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "reauth_refresh_token": {
+        "title": "1KOMMA5° re-authentication (refresh token)",
+        "description": "Get a fresh token with onekommafive-login, see docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
+        }
+      },
+      "reconfigure_password": {
+        "title": "Reconfigure 1KOMMA5° (password)",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "reconfigure_refresh_token": {
+        "title": "Reconfigure 1KOMMA5° (refresh token)",
+        "description": "Get a fresh token with onekommafive-login, see docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
         }
       }
     },
@@ -37,7 +83,8 @@
       "cannot_connect": "Kunde inte ansluta till 1KOMMA5°-API:n.",
       "invalid_auth": "Ogiltiga inloggningsuppgifter.",
       "system_not_found": "Det konfigurerade systemet är inte längre tillgängligt med dessa inloggningsuppgifter.",
-      "unknown": "Okänt fel."
+      "unknown": "Okänt fel.",
+      "invalid_refresh_token": "The refresh token was rejected by the server. Get a fresh one with onekommafive-login (see docs/refresh-token-import.md)."
     },
     "abort": {
       "already_configured": "Detta system är redan konfigurerat.",

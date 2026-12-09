@@ -4,9 +4,9 @@
       "user": {
         "title": "Iniciar sesión en 1KOMMA5°",
         "description": "Introduce las credenciales de tu cuenta 1KOMMA5°.",
-        "data": {
-          "username": "Correo electrónico",
-          "password": "Contraseña"
+        "menu_options": {
+          "password": "Log in with password (captcha blocks all new logins today)",
+          "refresh_token": "Log in with refresh token (recommended)"
         }
       },
       "system": {
@@ -19,17 +19,63 @@
       "reauth_confirm": {
         "title": "Reautenticación de 1KOMMA5°",
         "description": "Tus credenciales de 1KOMMA5° ya no son válidas. Introduce las actuales.",
-        "data": {
-          "username": "Correo electrónico",
-          "password": "Contraseña"
+        "menu_options": {
+          "reauth_password": "Log in with password",
+          "reauth_refresh_token": "Log in with refresh token"
         }
       },
       "reconfigure": {
         "title": "Reconfigurar 1KOMMA5°",
         "description": "Actualiza tus credenciales de 1KOMMA5°.",
+        "menu_options": {
+          "reconfigure_password": "Log in with password",
+          "reconfigure_refresh_token": "Log in with refresh token"
+        }
+      },
+      "password": {
+        "title": "1KOMMA5° Login (password)",
+        "description": "Enter your 1KOMMA5° account credentials.",
         "data": {
-          "username": "Correo electrónico",
-          "password": "Contraseña"
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "refresh_token": {
+        "title": "1KOMMA5° Login (refresh token)",
+        "description": "Run onekommafive-login once on a computer with Chrome or Edge and paste the token it prints. Steps: docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
+        }
+      },
+      "reauth_password": {
+        "title": "1KOMMA5° re-authentication (password)",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "reauth_refresh_token": {
+        "title": "1KOMMA5° re-authentication (refresh token)",
+        "description": "Get a fresh token with onekommafive-login, see docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
+        }
+      },
+      "reconfigure_password": {
+        "title": "Reconfigure 1KOMMA5° (password)",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "reconfigure_refresh_token": {
+        "title": "Reconfigure 1KOMMA5° (refresh token)",
+        "description": "Get a fresh token with onekommafive-login, see docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
         }
       }
     },
@@ -37,7 +83,8 @@
       "cannot_connect": "No se ha podido conectar con la API de 1KOMMA5°.",
       "invalid_auth": "Credenciales no válidas.",
       "system_not_found": "El sistema configurado ya no es accesible con estas credenciales.",
-      "unknown": "Error desconocido."
+      "unknown": "Error desconocido.",
+      "invalid_refresh_token": "The refresh token was rejected by the server. Get a fresh one with onekommafive-login (see docs/refresh-token-import.md)."
     },
     "abort": {
       "already_configured": "Este sistema ya está configurado.",

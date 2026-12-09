@@ -3,10 +3,26 @@
     "step": {
       "user": {
         "title": "1KOMMA5° Anmeldung",
+        "description": "1KOMMA5° hat die Login-Seite seit Dezember 2026 mit einem Captcha versehen, das sich mit Benutzername und Passwort nicht mehr durch HA auflösen lässt. Für Neueinrichtungen bitte die Refresh-Token-Methode nutzen.",
+        "menu_options": {
+          "password": "Mit Passwort anmelden (Captcha blockt aktuell jede neue Anmeldung)",
+          "refresh_token": "Mit Refresh-Token anmelden (empfohlen)"
+        }
+      },
+      "password": {
+        "title": "1KOMMA5° Anmeldung (Passwort)",
         "description": "Gib deine 1KOMMA5° Zugangsdaten ein.",
         "data": {
           "username": "E-Mail-Adresse",
           "password": "Passwort"
+        }
+      },
+      "refresh_token": {
+        "title": "1KOMMA5° Anmeldung (Refresh-Token)",
+        "description": "Führe onekommafive-login einmal auf einem Rechner mit Chrome oder Edge aus und füge den ausgegebenen Token ein. Anleitung: docs/refresh-token-import.md.",
+        "data": {
+          "username": "E-Mail-Adresse",
+          "refresh_token": "Refresh-Token"
         }
       },
       "system": {
@@ -18,24 +34,55 @@
       },
       "reauth_confirm": {
         "title": "1KOMMA5° Re-Authentifizierung",
-        "description": "Deine 1KOMMA5°-Anmeldedaten sind nicht mehr gültig. Bitte gib deine aktuellen Zugangsdaten ein.",
+        "description": "Deine 1KOMMA5°-Anmeldedaten sind nicht mehr gültig. Bitte wähle, wie du dich neu anmelden möchtest.",
+        "menu_options": {
+          "reauth_password": "Mit Passwort anmelden",
+          "reauth_refresh_token": "Mit Refresh-Token anmelden"
+        }
+      },
+      "reauth_password": {
+        "title": "1KOMMA5° Re-Authentifizierung (Passwort)",
         "data": {
           "username": "E-Mail-Adresse",
           "password": "Passwort"
         }
       },
+      "reauth_refresh_token": {
+        "title": "1KOMMA5° Re-Authentifizierung (Refresh-Token)",
+        "description": "Hol dir mit onekommafive-login einen frischen Token, siehe docs/refresh-token-import.md.",
+        "data": {
+          "username": "E-Mail-Adresse",
+          "refresh_token": "Refresh-Token"
+        }
+      },
       "reconfigure": {
         "title": "1KOMMA5° neu konfigurieren",
-        "description": "Aktualisiere deine 1KOMMA5°-Zugangsdaten.",
+        "description": "Aktualisiere deine 1KOMMA5°-Anmeldung.",
+        "menu_options": {
+          "reconfigure_password": "Mit Passwort anmelden",
+          "reconfigure_refresh_token": "Mit Refresh-Token anmelden"
+        }
+      },
+      "reconfigure_password": {
+        "title": "1KOMMA5° neu konfigurieren (Passwort)",
         "data": {
           "username": "E-Mail-Adresse",
           "password": "Passwort"
+        }
+      },
+      "reconfigure_refresh_token": {
+        "title": "1KOMMA5° neu konfigurieren (Refresh-Token)",
+        "description": "Hol dir mit onekommafive-login einen frischen Token, siehe docs/refresh-token-import.md.",
+        "data": {
+          "username": "E-Mail-Adresse",
+          "refresh_token": "Refresh-Token"
         }
       }
     },
     "error": {
       "cannot_connect": "Verbindung zur 1KOMMA5°-API fehlgeschlagen.",
       "invalid_auth": "Ungültige Anmeldedaten.",
+      "invalid_refresh_token": "Der Refresh-Token wird vom Server nicht akzeptiert. Hol dir mit onekommafive-login einen frischen Token (siehe docs/refresh-token-import.md).",
       "system_not_found": "Das konfigurierte System ist mit diesen Anmeldedaten nicht mehr erreichbar.",
       "unknown": "Unbekannter Fehler."
     },

@@ -16,6 +16,14 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.onekommafive.const import DOMAIN
 
+
+async def _pick_menu(hass: HomeAssistant, flow_id: str, step: str) -> dict:
+    """Advance a menu-step by selecting ``step``."""
+    return await hass.config_entries.flow.async_configure(
+        flow_id, {"next_step_id": step}
+    )
+
+
 # ----------------------------------------------------------------------------
 # user flow — error paths (no entry is ever created, no setup_entry runs)
 # ----------------------------------------------------------------------------
@@ -47,6 +55,7 @@ async def test_user_flow_invalid_credentials_shows_error(
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
+        result = await _pick_menu(hass, result["flow_id"], "password")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {"username": "u@x.de", "password": "wrong"},
@@ -79,6 +88,7 @@ async def test_user_flow_cannot_connect_shows_error(
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
+        result = await _pick_menu(hass, result["flow_id"], "password")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {"username": "u@x.de", "password": "pw"},
@@ -107,6 +117,7 @@ async def test_user_flow_unexpected_exception_shows_unknown_error(
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
+        result = await _pick_menu(hass, result["flow_id"], "password")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {"username": "u@x.de", "password": "pw"},
@@ -202,8 +213,12 @@ async def test_user_flow_single_system_creates_entry(
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
-        assert result["type"] == "form"
+        assert result["type"] == "menu"
         assert result["step_id"] == "user"
+
+        result = await _pick_menu(hass, result["flow_id"], "password")
+        assert result["type"] == "form"
+        assert result["step_id"] == "password"
 
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
@@ -215,6 +230,66 @@ async def test_user_flow_single_system_creates_entry(
         assert result["data"]["system_id"] == "sys-1"
         assert result["data"]["username"] == "u@x.de"
         assert result["title"] == "Home"
+
+
+async def test_user_flow_refresh_token_creates_entry(
+    hass: HomeAssistant, mock_system_factory
+) -> None:
+    """Refresh-token import path: the SDK is seeded with the token and no
+    password lands in the config entry."""
+    system = mock_system_factory(system_id="sys-1", name="Home")
+
+    with (
+        patch("onekommafive.systems.Systems") as mock_systems_cls,
+        patch("onekommafive.client.Client"),
+    ):
+        mock_systems_cls.return_value.get_systems = AsyncMock(return_value=[system])
+        mock_systems_cls.return_value.get_system = AsyncMock(return_value=system)
+
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result = await _pick_menu(hass, result["flow_id"], "refresh_token")
+        assert result["type"] == "form"
+        assert result["step_id"] == "refresh_token"
+
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {"username": "u@x.de", "refresh_token": "  rt-abc  "},
+        )
+        await hass.async_block_till_done()
+
+        assert result["type"] == "create_entry"
+        assert result["data"]["system_id"] == "sys-1"
+        assert result["data"]["refresh_token"] == "rt-abc"
+        assert "password" not in result["data"]
+
+
+async def test_user_flow_refresh_token_invalid_shows_error(
+    hass: HomeAssistant,
+) -> None:
+    """An invalid refresh token surfaces as ``invalid_refresh_token``."""
+    from onekommafive.errors import AuthenticationError
+
+    with (
+        patch("onekommafive.systems.Systems") as mock_systems_cls,
+        patch("onekommafive.client.Client"),
+    ):
+        mock_systems_cls.return_value.get_systems.side_effect = AuthenticationError(
+            "Token refresh failed"
+        )
+
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result = await _pick_menu(hass, result["flow_id"], "refresh_token")
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {"username": "u@x.de", "refresh_token": "bogus"},
+        )
+
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": "invalid_refresh_token"}
 
 
 async def test_user_flow_multiple_systems_shows_picker(
@@ -236,6 +311,7 @@ async def test_user_flow_multiple_systems_shows_picker(
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
+        result = await _pick_menu(hass, result["flow_id"], "password")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {"username": "u@x.de", "password": "pw"},

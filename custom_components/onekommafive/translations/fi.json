@@ -4,9 +4,9 @@
       "user": {
         "title": "1KOMMA5° Kirjautuminen",
         "description": "Anna 1KOMMA5°-tilisi tunnistetiedot.",
-        "data": {
-          "username": "Sähköpostiosoite",
-          "password": "Salasana"
+        "menu_options": {
+          "password": "Log in with password (captcha blocks all new logins today)",
+          "refresh_token": "Log in with refresh token (recommended)"
         }
       },
       "system": {
@@ -19,17 +19,63 @@
       "reauth_confirm": {
         "title": "1KOMMA5° uudelleentodennus",
         "description": "1KOMMA5°-tunnistetietosi eivät ole enää voimassa. Anna nykyiset tunnistetietosi.",
-        "data": {
-          "username": "Sähköpostiosoite",
-          "password": "Salasana"
+        "menu_options": {
+          "reauth_password": "Log in with password",
+          "reauth_refresh_token": "Log in with refresh token"
         }
       },
       "reconfigure": {
         "title": "Konfiguroi 1KOMMA5° uudelleen",
         "description": "Päivitä 1KOMMA5°-tunnistetietosi.",
+        "menu_options": {
+          "reconfigure_password": "Log in with password",
+          "reconfigure_refresh_token": "Log in with refresh token"
+        }
+      },
+      "password": {
+        "title": "1KOMMA5° Login (password)",
+        "description": "Enter your 1KOMMA5° account credentials.",
         "data": {
-          "username": "Sähköpostiosoite",
-          "password": "Salasana"
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "refresh_token": {
+        "title": "1KOMMA5° Login (refresh token)",
+        "description": "Run onekommafive-login once on a computer with Chrome or Edge and paste the token it prints. Steps: docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
+        }
+      },
+      "reauth_password": {
+        "title": "1KOMMA5° re-authentication (password)",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "reauth_refresh_token": {
+        "title": "1KOMMA5° re-authentication (refresh token)",
+        "description": "Get a fresh token with onekommafive-login, see docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
+        }
+      },
+      "reconfigure_password": {
+        "title": "Reconfigure 1KOMMA5° (password)",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "reconfigure_refresh_token": {
+        "title": "Reconfigure 1KOMMA5° (refresh token)",
+        "description": "Get a fresh token with onekommafive-login, see docs/refresh-token-import.md.",
+        "data": {
+          "username": "Email address",
+          "refresh_token": "Refresh token"
         }
       }
     },
@@ -37,7 +83,8 @@
       "cannot_connect": "Yhteyttä 1KOMMA5°-rajapintaan ei voitu muodostaa.",
       "invalid_auth": "Virheelliset tunnistetiedot.",
       "system_not_found": "Konfiguroitu järjestelmä ei ole enää käytettävissä näillä tunnistetiedoilla.",
-      "unknown": "Tuntematon virhe."
+      "unknown": "Tuntematon virhe.",
+      "invalid_refresh_token": "The refresh token was rejected by the server. Get a fresh one with onekommafive-login (see docs/refresh-token-import.md)."
     },
     "abort": {
       "already_configured": "Tämä järjestelmä on jo konfiguroitu.",

@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.onekommafive.const import (
     CONF_PASSWORD,
+    CONF_REFRESH_TOKEN,
     CONF_SYSTEM_ID,
     CONF_USERNAME,
     DOMAIN,
@@ -27,6 +28,12 @@ def _make_entry(hass: HomeAssistant, system_id: str = "sys-1") -> MockConfigEntr
     )
     entry.add_to_hass(hass)
     return entry
+
+
+async def _pick_menu(hass: HomeAssistant, flow_id: str, step: str) -> dict:
+    return await hass.config_entries.flow.async_configure(
+        flow_id, {"next_step_id": step}
+    )
 
 
 # ----------------------------------------------------------------------------
@@ -49,8 +56,12 @@ async def test_reauth_updates_credentials(
         mock_systems_cls.return_value.get_system = AsyncMock(return_value=system)
 
         result = await entry.start_reauth_flow(hass)
-        assert result["type"] == "form"
+        assert result["type"] == "menu"
         assert result["step_id"] == "reauth_confirm"
+
+        result = await _pick_menu(hass, result["flow_id"], "reauth_password")
+        assert result["type"] == "form"
+        assert result["step_id"] == "reauth_password"
 
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
@@ -63,6 +74,36 @@ async def test_reauth_updates_credentials(
     assert entry.data[CONF_USERNAME] == "new@x.de"
     assert entry.data[CONF_PASSWORD] == "new_pw"
     assert entry.data[CONF_SYSTEM_ID] == "sys-1"
+
+
+async def test_reauth_with_refresh_token_replaces_password(
+    hass: HomeAssistant, mock_system_factory
+) -> None:
+    """Reauth via refresh-token clears the stored password."""
+    system = mock_system_factory(system_id="sys-1")
+    entry = _make_entry(hass)
+
+    with (
+        patch("onekommafive.systems.Systems") as mock_systems_cls,
+        patch("onekommafive.client.Client"),
+    ):
+        mock_systems_cls.return_value.get_systems = AsyncMock(return_value=[system])
+        mock_systems_cls.return_value.get_system = AsyncMock(return_value=system)
+
+        result = await entry.start_reauth_flow(hass)
+        result = await _pick_menu(hass, result["flow_id"], "reauth_refresh_token")
+        assert result["step_id"] == "reauth_refresh_token"
+
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_USERNAME: "new@x.de", CONF_REFRESH_TOKEN: "rt-xyz"},
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_REFRESH_TOKEN] == "rt-xyz"
+    assert entry.data.get(CONF_PASSWORD) is None
 
 
 async def test_reauth_invalid_credentials_shows_error(hass: HomeAssistant) -> None:
@@ -80,6 +121,7 @@ async def test_reauth_invalid_credentials_shows_error(hass: HomeAssistant) -> No
         )
 
         result = await entry.start_reauth_flow(hass)
+        result = await _pick_menu(hass, result["flow_id"], "reauth_password")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {CONF_USERNAME: "u@x.de", CONF_PASSWORD: "wrong"},
@@ -107,6 +149,7 @@ async def test_reauth_system_no_longer_present_errors(
         )
 
         result = await entry.start_reauth_flow(hass)
+        result = await _pick_menu(hass, result["flow_id"], "reauth_password")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {CONF_USERNAME: "new@x.de", CONF_PASSWORD: "new_pw"},
@@ -137,9 +180,10 @@ async def test_reconfigure_updates_credentials(
         mock_systems_cls.return_value.get_system = AsyncMock(return_value=system)
 
         result = await entry.start_reconfigure_flow(hass)
-        assert result["type"] == "form"
+        assert result["type"] == "menu"
         assert result["step_id"] == "reconfigure"
 
+        result = await _pick_menu(hass, result["flow_id"], "reconfigure_password")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {CONF_USERNAME: "renamed@x.de", CONF_PASSWORD: "rotated_pw"},
@@ -166,6 +210,7 @@ async def test_reconfigure_cannot_connect_shows_error(hass: HomeAssistant) -> No
         mock_systems_cls.return_value.get_systems.side_effect = RequestError("down")
 
         result = await entry.start_reconfigure_flow(hass)
+        result = await _pick_menu(hass, result["flow_id"], "reconfigure_password")
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {CONF_USERNAME: "u@x.de", CONF_PASSWORD: "pw"},
