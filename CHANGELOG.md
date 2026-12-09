@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.1.83] - 2026-12-12
+## [0.1.83] - 2026-12-09
 
 Refresh-token login for new setups while the vendor's login page shows a captcha, new day-total sensors from the 1KOMMA5° API, per-device power on multi-wallbox and multi-heat-pump sites, SDK 1.6.2, a Plotly-based dashboard chart and readiness for the Home Assistant 2026.12 device-info change.
 
