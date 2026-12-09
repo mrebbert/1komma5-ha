@@ -11,6 +11,14 @@ Common questions when installing or running the 1KOMMA5° Home Assistant integra
 
 HACS refreshes each user's cache roughly every 60–90 min. To force it immediately: open HACS in the HA UI, find **1KOMMA5°**, click the three-dot menu, and choose **Redownload** (or **Reload**). No harm in waiting an hour or two either.
 
+## Home Assistant asks for re-authentication after a restart
+
+1KOMMA5° shows a Cloudflare Turnstile captcha on its login page since December 2026. A running setup keeps its session until Home Assistant restarts; at startup the integration logs in with the password again, the captcha blocks that and the reauthentication notice appears. Choose **Log in with refresh token** and paste a token from `onekommafive-login`. The full steps, including how long the token lasts, are in the [refresh-token guide](refresh-token-import.md).
+
+## Do I have to fetch a new token after every restart?
+
+No. The token is stored in the config entry and survives restarts; the vendor does not rotate it. You fetch a new one only if it is rejected, for example after a password change. The vendor does not state a lifetime, so a notice after weeks or months is possible.
+
 ## Config flow says `invalid_auth` but the app or `my.1komma5.io` work for me
 
 The integration logs in only through the current Auth0 flow (`auth.1komma5grad.com`), the one the official iOS app uses. The EMP backend behind the account (**GridX or 1KOMMA5°-native**) is independent of this and both are supported. What matters is whether your account has an Auth0 record. The official mobile app is likely built to serve both account generations and probably runs a backend-discovery step before login, so a non-migrated account can still sign in there without ever touching Auth0.

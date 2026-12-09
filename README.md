@@ -16,6 +16,9 @@ Dynamic electricity prices (dynamischer Stromtarif), 30-hour price forecast, AI 
 
 **📖 Full documentation: [mrebbert.github.io/1komma5-ha](https://mrebbert.github.io/1komma5-ha/)**
 
+> [!IMPORTANT]
+> **Login change (December 2026).** 1KOMMA5° now shows a captcha on its login page, so password login no longer works. A running setup keeps working until Home Assistant restarts; then the integration asks for reauthentication. Migrate once with a refresh token from `onekommafive-login`: see the [refresh-token guide](https://mrebbert.github.io/1komma5-ha/refresh-token-import/).
+
 ## Highlights
 
 - ⚡ **60+ sensors** across 8 coordinators covering power, energy, cost, dynamic prices, AI decisions, weather, system health, §14a grid-fee reduction and contract overview
