@@ -7,7 +7,7 @@ description: How to set up, re-authenticate or reconfigure the 1KOMMA5° integra
 
 Since December 2026 the 1KOMMA5° login page `auth.1komma5grad.com` shows a Cloudflare Turnstile captcha. A person solves it in a browser, a headless client such as Home Assistant cannot. Password login in the config flow therefore fails for new setups.
 
-**Existing setups keep working.** Their token refreshes in the background without a captcha. You only need this page for a new setup, after a "reauthentication required" notice, or to move an existing entry off the password.
+**A running setup keeps working** until Home Assistant restarts: its token refreshes in the background without a captcha. At the next start Home Assistant has to log in again with the password, the captcha blocks that, and Home Assistant shows a "reauthentication required" notice. Use this page for a new setup, for that notice, or to move an existing entry off the password before you restart.
 
 The approach: you sign in once in a real browser window, solve the captcha yourself, and copy a refresh token into Home Assistant. Home Assistant keeps no password and refreshes the token on its own from then on.
 
