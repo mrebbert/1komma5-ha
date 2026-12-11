@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.1.84] - 2026-12-12
+## [0.1.84] - 2026-12-11
 
 A login program for Windows and macOS that fetches the refresh token without Python or a terminal. The integration itself is unchanged.
 
