@@ -5,8 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.85] - 2026-12-11
+
+A fix for the macOS login program. The integration itself is unchanged.
+
 ### Fixed
 - **macOS login program failed with `CERTIFICATE_VERIFY_FAILED`.** After the sign-in, the program could not verify the certificate of the 1KOMMA5° server on Macs without a python.org Python. It now uses the operating system's certificates.
+
+### Changed
+- The guide explains step by step how to allow the unsigned login program on macOS and Windows.
 
 ## [0.1.84] - 2026-12-11
 
