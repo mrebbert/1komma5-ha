@@ -28,6 +28,8 @@ jobs:
   cadence:
     name: Tag release/next when main has a version bump
     runs-on: ubuntu-latest
+    outputs:
+      released_tag: ${{ steps.release.outcome == 'success' && steps.version.outputs.tag || '' }}
     steps:
       - name: Checkout main with full history
         uses: actions/checkout@v7
@@ -91,13 +93,16 @@ jobs:
         run: |
           git push origin "HEAD:refs/heads/release/next"
 
+      # Same layout as release.yml: the HA Marketplace expects a top-level
+      # hacs.json inside the ZIP (home-assistant/core#191838).
       - name: Build release archive
         if: steps.ahead.outputs.count != '0' && steps.tag.outputs.skip == 'false'
         run: |
-          cd custom_components
-          zip -r ../onekommafive.zip onekommafive/
+          zip -r onekommafive.zip hacs.json
+          (cd custom_components && zip -r ../onekommafive.zip onekommafive/)
 
       - name: Create tag + GitHub release (HEAD of release/next)
+        id: release
         if: steps.ahead.outputs.count != '0' && steps.tag.outputs.skip == 'false'
         uses: softprops/action-gh-release@v3
         with:
@@ -106,3 +111,11 @@ jobs:
           name: ${{ steps.version.outputs.tag }}
           body_path: ${{ steps.version.outputs.notes }}
           files: onekommafive.zip
+
+  login-helper:
+    name: Login helper programs
+    needs: cadence
+    if: needs.cadence.outputs.released_tag != ''
+    uses: ./.github/workflows/login-helper.yml
+    with:
+      tag: ${{ needs.cadence.outputs.released_tag }}
