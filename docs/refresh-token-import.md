@@ -134,6 +134,7 @@ The menu keeps **Log in with password**. It works again once the vendor removes 
 | The form says "refresh token rejected" | The token has extra characters, is incomplete, or is no longer valid. Run step 1 again and paste the whole token. |
 | `onekommafive-login` reports that Playwright is missing | Run the command exactly as shown, including `--spec "onekommafive[login]"` (`--from` with `uvx`). |
 | No browser window opens | Install Google Chrome or Microsoft Edge. On the command line you can also pass `--browser msedge` or `--browser chromium`. |
+| macOS login program v0.1.84 reports `CERTIFICATE_VERIFY_FAILED` | Download the latest version. With v0.1.84, start it in Terminal with `SSL_CERT_FILE=/etc/ssl/cert.pem ~/Downloads/1komma5-login` (adjust the path to where you unpacked it). |
 | The login program does not start | Confirm the security prompt as described under [Login program](#login-program-windows-and-macos), or use the command line. |
 | The captcha does not appear or cannot be solved in the opened window | Try `--browser chromium` after `playwright install chromium`, or another computer. If it persists, open an issue and attach the `--verbose` output without the token. |
 | The command times out | Sign in within the time limit, or raise `--timeout`. |

@@ -12,10 +12,18 @@ import subprocess
 import sys
 import webbrowser
 
-from cdp_login import NoBrowser, cdp_login
-from onekommafive.errors import AuthenticationError
-from selftest import run_selftest
-from texts import set_language, system_language, text
+if __name__ == "__main__":
+    # The frozen program carries the build machine's certificate path, which
+    # users do not have, so verify against the operating system's trust store.
+    # This has to run before aiohttp is imported: it builds its SSL context then.
+    import truststore
+
+    truststore.inject_into_ssl()
+
+from cdp_login import NoBrowser, cdp_login  # noqa: E402
+from onekommafive.errors import AuthenticationError  # noqa: E402
+from selftest import run_selftest  # noqa: E402
+from texts import set_language, system_language, text  # noqa: E402
 
 HA_LINK = "https://my.home-assistant.io/redirect/integration?domain=onekommafive"
 

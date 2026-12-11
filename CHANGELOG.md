@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **macOS login program failed with `CERTIFICATE_VERIFY_FAILED`.** After the sign-in, the program could not verify the certificate of the 1KOMMA5° server on Macs without a python.org Python. It now uses the operating system's certificates.
+
 ## [0.1.84] - 2026-12-11
 
 A login program for Windows and macOS that fetches the refresh token without Python or a terminal. The integration itself is unchanged.

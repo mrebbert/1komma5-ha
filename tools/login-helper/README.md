@@ -22,8 +22,11 @@ python -m venv .venv
 ./dist/1komma5-login --selftest
 ```
 
-`--selftest` starts the installed browser headless against a local server and
-checks that the redirect is captured. It needs no account.
+`--selftest` connects to the sign-in server over HTTPS, then starts the
+installed browser headless against a local server and checks that the redirect
+is captured. It needs no account. CI runs it with `SSL_CERT_FILE` and
+`SSL_CERT_DIR` pointing nowhere, so the program has to rely on the operating
+system's certificates, as on a user's computer.
 
 ## Files
 
@@ -32,7 +35,7 @@ checks that the redirect is captured. It needs no account.
 | `login_helper.py` | Flow, clipboard, Home Assistant link |
 | `texts.py` | German and English texts, language detection |
 | `cdp_login.py` | Browser sign-in over the Chrome DevTools Protocol |
-| `selftest.py` | Redirect capture against a local server |
+| `selftest.py` | HTTPS check and redirect capture |
 
 Tests: `tests/test_login_helper.py`.
 

@@ -1,3 +1,4 @@
 # Exact pin: cdp_login.py uses private functions of the SDK.
 onekommafive==1.6.2
+truststore==0.10.4
 pyinstaller==6.22.3
