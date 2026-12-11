@@ -43,9 +43,20 @@ You need a computer with a screen and Google Chrome or Microsoft Edge, because y
 A single file, nothing to install. It speaks German on German systems and English everywhere else. It is attached to every release from v0.1.84.
 
 1. Download the file for your computer: [Windows](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-windows.exe), [Mac with Apple Silicon](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-apple-silicon.zip) or [Mac with Intel](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-intel.zip). On a Mac, double-click the ZIP to unpack it.
-2. Double-click the program. The program is not signed, so your system asks once whether you trust it:
-    - **Windows:** in the blue "Windows protected your PC" dialog, choose **More info**, then **Run anyway**.
-    - **macOS:** after the warning, open **System Settings, Privacy & Security**, scroll down and choose **Open Anyway**.
+2. Double-click the program. It is not signed with a paid developer certificate, so your system blocks it the first time. You only have to allow it once, and only do this for a file you downloaded from the links on this page.
+
+    **macOS**
+
+    1. A dialog says that Apple could not verify `1komma5-login`. Click **Done**. Do **not** click **Move to Trash**.
+    2. Open the Apple menu, then **System Settings → Privacy & Security**.
+    3. Scroll down to **Security**. Next to the message that `1komma5-login` was blocked, click **Open Anyway**.
+    4. Confirm with **Open Anyway** and your Mac password or Touch ID. A Terminal window opens with the program.
+
+    **Windows**
+
+    1. If your browser warns about the download, choose **Keep**.
+    2. Double-click the file. In the blue "Windows protected your PC" dialog, click **More info**, then **Run anyway**.
+
 3. A browser window opens on the 1KOMMA5° sign-in page. It is a fresh profile, separate from your own browser. Sign in and solve the captcha.
 4. The browser window closes and the program puts the token on your clipboard.
 5. Continue with [step 2](#step-2-enter-the-token-in-home-assistant). The program offers to open Home Assistant for you.
