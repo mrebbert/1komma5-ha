@@ -6,6 +6,7 @@ covered by ``1komma5-login --selftest``.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -19,10 +20,17 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "tools" / "login-helper"))
 
 import cdp_login  # noqa: E402
 import login_helper  # noqa: E402
+import texts  # noqa: E402
 from onekommafive.errors import AuthenticationError  # noqa: E402
 
 REDIRECT = "io.onecommafive.my.production.app://auth.1komma5grad.com/cb?code=abc"
 TOKEN = "secret-refresh-token"
+
+
+@pytest.fixture(autouse=True)
+def german() -> None:
+    """Pin the language so the assertions do not depend on the test machine."""
+    texts.set_language("de")
 
 
 @pytest.mark.parametrize(
@@ -284,6 +292,7 @@ def test_unexpected_error_still_waits_for_enter(
     monkeypatch.setattr(login_helper.sys, "argv", ["1komma5-login"])
     monkeypatch.setattr(login_helper, "run", MagicMock(side_effect=ValueError("x")))
     monkeypatch.setattr("builtins.input", waited)
+    monkeypatch.setattr(login_helper, "system_language", lambda: "de")
 
     with pytest.raises(SystemExit) as exit_info:
         login_helper.main()
@@ -300,3 +309,61 @@ def test_clipboard_failure_is_reported(
 ) -> None:
     monkeypatch.setattr(login_helper.subprocess, "run", MagicMock(side_effect=result))
     assert login_helper.copy_to_clipboard(TOKEN) is expected
+
+
+def test_both_languages_cover_the_same_texts() -> None:
+    assert texts.TEXTS["de"].keys() == texts.TEXTS["en"].keys()
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_next_steps_name_the_menu_labels_of_the_integration(language: str) -> None:
+    """Reconfigure and new setup are both explained with the real labels."""
+    root = Path(__file__).parents[1] / "custom_components" / "onekommafive"
+    steps = json.loads((root / "translations" / f"{language}.json").read_text())
+    label = steps["config"]["step"]["reconfigure"]["menu_options"][
+        "reconfigure_refresh_token"
+    ]
+    next_steps = texts.TEXTS[language]["next_steps"]
+    assert next_steps.count(label) == 2
+    assert {"de": "Neu konfigurieren", "en": "Reconfigure"}[language] in next_steps
+
+
+@pytest.mark.parametrize(
+    ("apple_languages", "expected"),
+    [
+        ('(\n    "de-DE",\n    "en-US"\n)\n', "de"),
+        ('(\n    "en-US",\n    "de-DE"\n)\n', "en"),
+        ('(\n    "nl-NL"\n)\n', "en"),
+    ],
+)
+def test_mac_language_follows_the_first_ui_language(
+    monkeypatch: pytest.MonkeyPatch, apple_languages: str, expected: str
+) -> None:
+    monkeypatch.setattr(texts.sys, "platform", "darwin")
+    monkeypatch.setattr(
+        texts.subprocess,
+        "run",
+        MagicMock(return_value=MagicMock(stdout=apple_languages)),
+    )
+    assert texts.system_language() == expected
+
+
+@pytest.mark.parametrize(("langid", "expected"), [(0x0407, "de"), (0x0409, "en")])
+def test_windows_language_follows_the_ui_language(
+    monkeypatch: pytest.MonkeyPatch, langid: int, expected: str
+) -> None:
+    windll = MagicMock()
+    windll.kernel32.GetUserDefaultUILanguage.return_value = langid
+    monkeypatch.setattr(texts.sys, "platform", "win32")
+    monkeypatch.setattr(texts.ctypes, "windll", windll, raising=False)
+    assert texts.system_language() == expected
+
+
+def test_english_run_uses_english_texts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    texts.set_language("en")
+    _prepare_run(monkeypatch, login=AsyncMock(return_value=TOKEN))
+
+    assert login_helper.run() == 0
+    assert "Log in with refresh token" in capsys.readouterr().out

@@ -15,6 +15,7 @@ import webbrowser
 from cdp_login import NoBrowser, cdp_login
 from onekommafive.errors import AuthenticationError
 from selftest import run_selftest
+from texts import set_language, system_language, text
 
 HA_LINK = "https://my.home-assistant.io/redirect/integration?domain=onekommafive"
 
@@ -31,34 +32,30 @@ def copy_to_clipboard(text: str) -> bool:
 
 def run() -> int:
     """Guide the user through the sign-in and return the exit code."""
-    print("1KOMMA5° Anmeldung für Home Assistant\n")
-    print("Gleich öffnet sich ein Browserfenster. Melde dich dort an.\n")
+    print(f"{text('title')}\n")
+    print(f"{text('intro')}\n")
     try:
         token = asyncio.run(cdp_login())
     except NoBrowser as err:
-        print(f"\n{err}\nBitte installiere Google Chrome oder Microsoft Edge.")
+        print(f"\n{err}\n{text('install_browser')}")
         return 2
     except AuthenticationError as err:
-        print(f"\nDie Anmeldung hat nicht geklappt: {err}")
+        print(f"\n{text('login_failed', reason=err)}")
         return 3
 
     if copy_to_clipboard(token):
-        print("\nFertig. Der Token liegt in deiner Zwischenablage.")
+        print(f"\n{text('copied')}")
     else:
-        print(f"\nFertig. Kopiere diese Zeile:\n\n{token}\n")
-    print(
-        "\nEinen Schritt braucht es noch, in Home Assistant:\n"
-        "  1. 1KOMMA5° öffnen, dann 'Neu konfigurieren' (oder 'Eintrag hinzufügen').\n"
-        "  2. 'Mit Refresh-Token anmelden' wählen.\n"
-        "  3. Token einfügen."
-    )
-    if input("\nHome Assistant jetzt öffnen? [J/n] ").strip().lower() != "n":
+        print(f"\n{text('copy_manually')}\n\n{token}")
+    print(f"\n{text('next_steps')}")
+    if input(f"\n{text('open_question')}").strip().lower() != "n":
         webbrowser.open(HA_LINK)
     return 0
 
 
 def main() -> None:
     """Entry point. The window stays open until the user presses Enter."""
+    set_language(system_language())
     if "--selftest" in sys.argv:
         ok = asyncio.run(run_selftest())
         print("selftest ok" if ok else "selftest failed")
@@ -68,9 +65,9 @@ def main() -> None:
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception as err:  # noqa: BLE001 - the window must stay readable
-        print(f"\nUnerwarteter Fehler: {err}")
+        print(f"\n{text('unexpected', reason=err)}")
         code = 1
-    input("\nZum Schließen Enter drücken.")
+    input(f"\n{text('press_enter')}")
     sys.exit(code)
 
 

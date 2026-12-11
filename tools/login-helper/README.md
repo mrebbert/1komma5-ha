@@ -5,7 +5,7 @@ the installed Chrome or Edge, lets the user sign in to 1KOMMA5° (including the
 captcha), copies the refresh token to the clipboard and links to the
 integration page in Home Assistant.
 
-The user-facing texts are German.
+The program speaks German on German systems and English everywhere else.
 
 ## Build
 
@@ -27,7 +27,8 @@ checks that the redirect is captured. It needs no account.
 
 | File | Content |
 |------|---------|
-| `login_helper.py` | Texts, clipboard, Home Assistant link |
+| `login_helper.py` | Flow, clipboard, Home Assistant link |
+| `texts.py` | German and English texts, language detection |
 | `cdp_login.py` | Browser sign-in over the Chrome DevTools Protocol |
 | `selftest.py` | Redirect capture against a local server |
 

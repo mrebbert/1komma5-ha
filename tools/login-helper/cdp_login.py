@@ -26,6 +26,7 @@ import aiohttp
 from onekommafive import client as sdk
 from onekommafive.browser_login import _REDIRECT_SCHEME, _exchange_code
 from onekommafive.errors import AuthenticationError
+from texts import text
 
 _MAC_APPS = (
     "Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -56,7 +57,7 @@ def find_browser() -> str:
         for root in roots:
             if (root / app).is_file():
                 return str(root / app)
-    raise NoBrowser("Weder Google Chrome noch Microsoft Edge gefunden.")
+    raise NoBrowser(text("browser_not_found"))
 
 
 def redirect_url(method: str, params: dict[str, Any]) -> str | None:
@@ -86,7 +87,7 @@ async def _devtools_url(profile: Path, process: subprocess.Popen[bytes]) -> str:
             if len(lines) == 2:
                 return f"ws://127.0.0.1:{lines[0]}{lines[1]}"
         await asyncio.sleep(_START_POLL_SECONDS)
-    raise NoBrowser("Der Browser ließ sich nicht starten.")
+    raise NoBrowser(text("browser_not_started"))
 
 
 class _DevTools:
@@ -126,7 +127,7 @@ class _DevTools:
                 break
             result: dict[str, Any] = message["result"]
             return result
-        raise NoBrowser("Der Browser antwortet nicht.")
+        raise NoBrowser(text("browser_silent"))
 
     async def wait_for_redirect(self) -> str:
         """Read events until one carries the app redirect."""
@@ -139,9 +140,7 @@ class _DevTools:
                 return found
             if method == "Target.detachedFromTarget":
                 break
-        raise AuthenticationError(
-            "Das Browserfenster wurde vor der Anmeldung geschlossen."
-        )
+        raise AuthenticationError(text("window_closed"))
 
 
 async def capture_redirect(url: str, *, timeout: float, headless: bool = False) -> str:
@@ -165,7 +164,7 @@ async def capture_redirect(url: str, *, timeout: float, headless: bool = False) 
                 stderr=subprocess.DEVNULL,
             )
         except OSError as err:
-            raise NoBrowser("Der Browser ließ sich nicht starten.") from err
+            raise NoBrowser(text("browser_not_started")) from err
         ws_url = await _devtools_url(profile, process)
         async with (
             aiohttp.ClientSession() as session,
@@ -186,7 +185,7 @@ async def capture_redirect(url: str, *, timeout: float, headless: bool = False) 
             await devtools.send("Browser.close", {})
             return found
     except TimeoutError as err:
-        raise AuthenticationError("Die Anmeldung hat zu lange gedauert.") from err
+        raise AuthenticationError(text("timed_out")) from err
     finally:
         if process is not None:
             process.terminate()
@@ -213,6 +212,6 @@ async def cdp_login(timeout: float = 300.0) -> str:
     redirect = await capture_redirect(url, timeout=timeout)
     query = urllib.parse.parse_qs(urllib.parse.urlparse(redirect).query)
     if "code" not in query:
-        reason = query.get("error", ["unbekannter Fehler"])[0]
-        raise AuthenticationError(f"Anmeldung abgelehnt: {reason}")
+        reason = query.get("error", ["?"])[0]
+        raise AuthenticationError(text("rejected", reason=reason))
     return await _exchange_code(query["code"][0], verifier)
