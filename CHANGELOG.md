@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Login program for the refresh token, no Python needed.** Releases carry a double-click program for Windows and macOS. It opens the installed Chrome or Edge for the 1KOMMA5° sign-in (including the captcha), copies the refresh token to the clipboard and links to the integration page in Home Assistant. German and English. The programs are unsigned, so Windows and macOS ask for confirmation at the first start. The `onekommafive-login` command keeps working.
+
 ## [0.1.83] - 2026-12-09
 
 Refresh-token login for new setups while the vendor's login page shows a captcha, new day-total sensors from the 1KOMMA5° API, per-device power on multi-wallbox and multi-heat-pump sites, SDK 1.6.2, a Plotly-based dashboard chart and readiness for the Home Assistant 2026.12 device-info change.
