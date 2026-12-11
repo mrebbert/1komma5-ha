@@ -20,7 +20,7 @@ description: Home Assistant custom integration for the 1KOMMA5° Heartbeat energ
 Dynamic electricity prices (dynamischer Stromtarif), 30-hour price forecast, AI optimization decisions, per-device cost allocation, cheapest-charging-window scheduling, weather forecast, and cloud push notifications — all as native HA sensors, services and bus events. Works on both 1KOMMA5°-backend accounts (`emp_type: "1K5"`, most newer installs) and legacy GridX-backed accounts (`emp_type: "GRIDX"`).
 
 !!! warning "Login change (December 2026)"
-    1KOMMA5° now shows a captcha on its login page, so password login no longer works. A running setup keeps working until Home Assistant restarts; then the integration asks for reauthentication. Migrate once with a refresh token from `onekommafive-login`: see the [refresh-token guide](refresh-token-import.md).
+    1KOMMA5° now shows a captcha on its login page, so password login no longer works. A running setup keeps working until Home Assistant restarts; then the integration asks for reauthentication. Migrate once with a refresh token; a small login program for Windows and macOS fetches it for you: see the [refresh-token guide](refresh-token-import.md).
 
 ## Highlights
 

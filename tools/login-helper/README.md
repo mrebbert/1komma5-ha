@@ -5,6 +5,8 @@ the installed Chrome or Edge, lets the user sign in to 1KOMMA5° (including the
 captcha), copies the refresh token to the clipboard and links to the
 integration page in Home Assistant.
 
+Linux is not supported; Linux users run `onekommafive-login`.
+
 The program speaks German on German systems and English everywhere else.
 
 ## Build

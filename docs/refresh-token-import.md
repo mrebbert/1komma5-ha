@@ -1,6 +1,6 @@
 ---
 title: Refresh-token login
-description: Why the 1KOMMA5° integration needs a refresh token since December 2026, who is affected, and the full guide to set up, re-authenticate or migrate with onekommafive-login.
+description: Why the 1KOMMA5° integration needs a refresh token since December 2026, who is affected, and the full guide to set up, re-authenticate or migrate with the login program or onekommafive-login.
 ---
 
 # Login with a refresh token
@@ -29,7 +29,33 @@ Update the integration to v0.1.83 or newer first (HACS: **Redownload**) and rest
 
 ## Step 1: get a token
 
-Run this on any computer with Python and Chrome or Edge. The computer does not need to be the one running Home Assistant, and it needs a screen, because you solve the captcha in a browser window.
+You need a computer with a screen and Google Chrome or Microsoft Edge, because you solve the captcha in a browser window. It does not need to be the one running Home Assistant.
+
+| Your computer | How to get the token |
+|---------------|----------------------|
+| Windows | [Login program](#login-program-windows-and-macos): [download for Windows](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-windows.exe) |
+| Mac with Apple Silicon (M1 or newer) | [Login program](#login-program-windows-and-macos): [download for Apple Silicon](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-apple-silicon.zip) |
+| Mac with Intel processor | [Login program](#login-program-windows-and-macos): [download for Intel Macs](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-intel.zip) |
+| Linux | [Command line](#command-line-linux-and-alternative) |
+
+### Login program (Windows and macOS)
+
+A single file, nothing to install. It speaks German on German systems and English everywhere else. It is attached to every release from v0.1.84.
+
+1. Download the file for your computer. On a Mac, double-click the ZIP to unpack it.
+2. Double-click the program. The program is not signed, so your system asks once whether you trust it:
+    - **Windows:** in the blue "Windows protected your PC" dialog, choose **More info**, then **Run anyway**.
+    - **macOS:** after the warning, open **System Settings, Privacy & Security**, scroll down and choose **Open Anyway**.
+3. A browser window opens on the 1KOMMA5° sign-in page. It is a fresh profile, separate from your own browser. Sign in and solve the captcha.
+4. The browser window closes and the program puts the token on your clipboard.
+5. Continue with [step 2](#step-2-enter-the-token-in-home-assistant). The program offers to open Home Assistant for you.
+
+!!! note "Test status"
+    The sign-in has been tried on a Mac with Apple Silicon. The Windows and Intel Mac builds pass an automated browser test, but a real sign-in has not been tried on them yet. If it fails there, use the command line below and [open an issue](https://github.com/mrebbert/1komma5-ha/issues).
+
+### Command line (Linux and alternative)
+
+With Python installed, this works on any system:
 
 ```
 pipx run --spec "onekommafive[login]" onekommafive-login
@@ -45,6 +71,7 @@ uvx --from "onekommafive[login]" onekommafive-login
 2. Sign in with your 1KOMMA5° email and password and solve the captcha.
 3. The window closes and the command prints the refresh token on its own line.
 4. Copy the token. Run the command in your own terminal and do not paste the token into chats or issues.
+5. Continue with [step 2](#step-2-enter-the-token-in-home-assistant).
 
 | Option | Meaning |
 |--------|---------|
@@ -104,13 +131,14 @@ The menu keeps **Log in with password**. It works again once the vendor removes 
 |---------|---------------|
 | Notice "Re-authentication required" after a restart | The password login met the captcha. Follow [Token rejected or missing](#token-rejected-or-missing-reauthentication). |
 | Log shows `Login blocked by Auth0 captcha` | The entry still uses a password. Reconfigure it with a token. |
-| The form says "refresh token rejected" | The token has extra characters, is incomplete, or is no longer valid. Run step 1 again and copy the whole line. |
+| The form says "refresh token rejected" | The token has extra characters, is incomplete, or is no longer valid. Run step 1 again and paste the whole token. |
 | `onekommafive-login` reports that Playwright is missing | Run the command exactly as shown, including `--spec "onekommafive[login]"` (`--from` with `uvx`). |
-| No browser window opens | Pass `--browser msedge` or `--browser chromium`, and check that a graphical session is available. |
+| No browser window opens | Install Google Chrome or Microsoft Edge. On the command line you can also pass `--browser msedge` or `--browser chromium`. |
+| The login program does not start | Confirm the security prompt as described under [Login program](#login-program-windows-and-macos), or use the command line. |
 | The captcha does not appear or cannot be solved in the opened window | Try `--browser chromium` after `playwright install chromium`, or another computer. If it persists, open an issue and attach the `--verbose` output without the token. |
 | The command times out | Sign in within the time limit, or raise `--timeout`. |
 | The notice returns days later | The token was invalidated, for example by a password change. Run step 1 again. |
 
 ## Background
 
-The command runs the same OAuth sign-in as the 1KOMMA5° mobile app, with the app's client ID. It opens the browser on the authorize page, waits for the redirect that carries a one-time code, exchanges that code for tokens and prints only the refresh token. Home Assistant then calls the token endpoint with that refresh token; that endpoint shows no captcha. The SDK behind this is [`onekommafive`](https://github.com/mrebbert/1komma5-api) from version 1.6.2.
+The login program and the command run the same OAuth sign-in as the 1KOMMA5° mobile app, with the app's client ID. Each opens the browser on the authorize page, waits for the redirect that carries a one-time code, exchanges that code for tokens and hands you only the refresh token. Home Assistant then calls the token endpoint with that refresh token; that endpoint shows no captcha. The SDK behind this is [`onekommafive`](https://github.com/mrebbert/1komma5-api) from version 1.6.2.

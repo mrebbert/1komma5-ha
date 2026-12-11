@@ -9,7 +9,7 @@ Four cloud-API and HA realities the integration cannot design around. Documentin
 
 ## Sign-in needs a browser once
 
-The vendor's captcha means the first sign-in, and every sign-in after an invalidated token, needs a person at a computer with Python and Chrome or Edge. Home Assistant itself cannot sign in. The vendor does not state how long a refresh token stays valid, so the integration may ask for a new one at some point. See the [refresh-token guide](refresh-token-import.md).
+The vendor's captcha means the first sign-in, and every sign-in after an invalidated token, needs a person at a computer with Chrome or Edge, using the login program (Windows, macOS) or the command line. Home Assistant itself cannot sign in. The vendor does not state how long a refresh token stays valid, so the integration may ask for a new one at some point. See the [refresh-token guide](refresh-token-import.md).
 
 ## Optimization binaries reflect the Cloud recommendation, not the local HEMS
 

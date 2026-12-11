@@ -17,7 +17,7 @@ Dynamic electricity prices (dynamischer Stromtarif), 30-hour price forecast, AI 
 **📖 Full documentation: [mrebbert.github.io/1komma5-ha](https://mrebbert.github.io/1komma5-ha/)**
 
 > [!IMPORTANT]
-> **Login change (December 2026).** 1KOMMA5° now shows a captcha on its login page, so password login no longer works. A running setup keeps working until Home Assistant restarts; then the integration asks for reauthentication. Migrate once with a refresh token from `onekommafive-login`: see the [refresh-token guide](https://mrebbert.github.io/1komma5-ha/refresh-token-import/).
+> **Login change (December 2026).** 1KOMMA5° now shows a captcha on its login page, so password login no longer works. A running setup keeps working until Home Assistant restarts; then the integration asks for reauthentication. Migrate once with a refresh token; a small login program for Windows and macOS fetches it for you: see the [refresh-token guide](https://mrebbert.github.io/1komma5-ha/refresh-token-import/).
 
 ## Highlights
 
@@ -58,7 +58,7 @@ One-click open:
 
 1. **Settings → Devices & Services → Add Integration**
 2. Search for **1KOMMA5°**
-3. Choose **Log in with refresh token** and enter your 1KOMMA5° e-mail and the token from `onekommafive-login` (1KOMMA5° shows a captcha on its login page, so password login no longer works for new setups; see the [refresh-token guide](docs/refresh-token-import.md))
+3. Choose **Log in with refresh token** and enter your 1KOMMA5° e-mail and the token from the [login program](docs/refresh-token-import.md#step-1-get-a-token) (1KOMMA5° shows a captcha on its login page, so password login no longer works for new setups; see the [refresh-token guide](docs/refresh-token-import.md))
 4. If your account has multiple systems, pick the one you want
 
 Credentials are stored securely in the Home Assistant config entry. Sensors appear within seconds.

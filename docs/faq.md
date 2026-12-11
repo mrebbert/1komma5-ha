@@ -13,7 +13,7 @@ HACS refreshes each user's cache roughly every 60–90 min. To force it immediat
 
 ## Home Assistant asks for re-authentication after a restart
 
-1KOMMA5° shows a Cloudflare Turnstile captcha on its login page since December 2026. A running setup keeps its session until Home Assistant restarts; at startup the integration logs in with the password again, the captcha blocks that and the reauthentication notice appears. Choose **Log in with refresh token** and paste a token from `onekommafive-login`. The full steps, including how long the token lasts, are in the [refresh-token guide](refresh-token-import.md).
+1KOMMA5° shows a Cloudflare Turnstile captcha on its login page since December 2026. A running setup keeps its session until Home Assistant restarts; at startup the integration logs in with the password again, the captcha blocks that and the reauthentication notice appears. Choose **Log in with refresh token** and paste a token from the login program (Windows, macOS) or the `onekommafive-login` command. The full steps, including how long the token lasts, are in the [refresh-token guide](refresh-token-import.md).
 
 ## Do I have to fetch a new token after every restart?
 
