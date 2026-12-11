@@ -33,16 +33,16 @@ You need a computer with a screen and Google Chrome or Microsoft Edge, because y
 
 | Your computer | How to get the token |
 |---------------|----------------------|
-| Windows | [Login program](#login-program-windows-and-macos): [download for Windows](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-windows.exe) |
-| Mac with Apple Silicon (M1 or newer) | [Login program](#login-program-windows-and-macos): [download for Apple Silicon](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-apple-silicon.zip) |
-| Mac with Intel processor | [Login program](#login-program-windows-and-macos): [download for Intel Macs](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-intel.zip) |
-| Linux | [Command line](#command-line-linux-and-alternative) |
+| Windows | [**Download for Windows**](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-windows.exe) |
+| Mac with Apple Silicon (M1 or newer) | [**Download for Apple Silicon**](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-apple-silicon.zip) |
+| Mac with Intel processor | [**Download for Intel Macs**](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-intel.zip) |
+| Linux | No download; use the [command line](#command-line-linux-and-alternative) |
 
 ### Login program (Windows and macOS)
 
 A single file, nothing to install. It speaks German on German systems and English everywhere else. It is attached to every release from v0.1.84.
 
-1. Download the file for your computer. On a Mac, double-click the ZIP to unpack it.
+1. Download the file for your computer: [Windows](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-windows.exe), [Mac with Apple Silicon](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-apple-silicon.zip) or [Mac with Intel](https://github.com/mrebbert/1komma5-ha/releases/latest/download/1komma5-login-macos-intel.zip). On a Mac, double-click the ZIP to unpack it.
 2. Double-click the program. The program is not signed, so your system asks once whether you trust it:
     - **Windows:** in the blue "Windows protected your PC" dialog, choose **More info**, then **Run anyway**.
     - **macOS:** after the warning, open **System Settings, Privacy & Security**, scroll down and choose **Open Anyway**.
