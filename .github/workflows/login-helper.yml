@@ -65,10 +65,15 @@ jobs:
           pyinstaller --onefile --console --name 1komma5-login
           --exclude-module playwright login_helper.py
 
-      # Starts the runner's Chrome headless against a local server.
+      # Connects over HTTPS and starts the runner's Chrome headless against a
+      # local server. The bogus certificate paths hide the certificates of the
+      # runner's Python, which users do not have.
       - name: Self-test
         working-directory: tools/login-helper/dist
         shell: bash
+        env:
+          SSL_CERT_FILE: /nonexistent
+          SSL_CERT_DIR: /nonexistent
         run: ./1komma5-login --selftest
 
       # macOS needs the ZIP: a plain download loses the executable bit.
