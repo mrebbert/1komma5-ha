@@ -6,6 +6,7 @@ import asyncio
 import datetime
 from collections.abc import Callable
 from dataclasses import asdict
+from functools import partial
 from typing import Any, cast
 
 import probatio as vol
@@ -179,151 +180,168 @@ def _empty_window_response() -> dict[str, Any]:
     }
 
 
+def _make_window_handler(
+    hass: HomeAssistant,
+    finder: Callable[..., dict[str, Any] | None],
+) -> Callable[[ServiceCall], Any]:
+    """Build a window-search handler around ``finder``."""
+
+    async def _handler(call: ServiceCall) -> ServiceResponse:
+        forecast, slot_count, earliest, latest = _resolve_window_inputs(hass, call)
+        result = finder(forecast, slot_count, earliest, latest)
+        if result is None:
+            return _empty_window_response()
+        return {"found": True, **result}
+
+    return _handler
+
+
+async def _refresh_now(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Force one or all data coordinators to refresh.
+
+    Returns ``{"refreshed": [...], "failed": [...]}`` so automations can
+    gate on success; registered as OPTIONAL so callers without
+    ``response_variable:`` get fire-and-forget semantics.
+    """
+    entry = _resolve_config_entry(hass, call)
+    target = call.data["coordinator"]
+    all_coords = entry.runtime_data.named_coordinators()
+    selected = all_coords if target == "all" else {target: all_coords[target]}
+
+    results = await asyncio.gather(
+        *(c.async_refresh() for c in selected.values()),
+        return_exceptions=True,
+    )
+    refreshed: list[str] = []
+    failed: list[str] = []
+    for name, coord, result in zip(selected, selected.values(), results, strict=True):
+        if isinstance(result, BaseException) or not coord.last_update_success:
+            failed.append(name)
+        else:
+            refreshed.append(name)
+    # str lists are valid JSON; cast past mypy's invariant JsonValueType.
+    return cast(ServiceResponse, {"refreshed": refreshed, "failed": failed})
+
+
+async def _get_heartbeat_metrics(
+    hass: HomeAssistant, call: ServiceCall
+) -> ServiceResponse:
+    """Return the requested HeartbeatPrices window as a flat dict.
+
+    Absent windows respond ``{"available": false, "window": <name>}`` so
+    callers can branch on it instead of tripping over missing fields.
+    """
+    entry = _resolve_config_entry(hass, call)
+    window = call.data["window"]
+    prices = await entry.runtime_data.system.get_heartbeat_prices()
+    win = getattr(prices, window, None)
+    if win is None:
+        return cast(ServiceResponse, {"window": window, "available": False})
+    fields = {k: v for k, v in asdict(win).items() if k != "raw"}
+    return cast(ServiceResponse, {"window": window, "available": True, **fields})
+
+
+def _previous_ev_id(live: Any, wallbox_id: str) -> str | None:
+    """Return the EV bound to ``wallbox_id`` and reject unknown wallboxes.
+
+    The wallbox check applies only when the live cache lists wallboxes at all.
+    """
+    known_wallbox_ids: set[str] = set()
+    previous_ev_id: str | None = None
+    for wb in getattr(live, "wallboxes", []) or []:
+        wb_id = getattr(wb, "id", None)
+        if wb_id:
+            known_wallbox_ids.add(wb_id)
+        if wb_id == wallbox_id:
+            previous_ev_id = getattr(wb, "assigned_ev_id", None)
+    if known_wallbox_ids and wallbox_id not in known_wallbox_ids:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="wallbox_not_found",
+            translation_placeholders={"wallbox_id": wallbox_id},
+        )
+    return previous_ev_id
+
+
+async def _assign_ev_to_wallbox(
+    hass: HomeAssistant, call: ServiceCall
+) -> ServiceResponse:
+    """Bind a vehicle profile to a wallbox.
+
+    Wraps ``EVCharger.assign_charger(wallbox_id)`` (SDK >= 0.5.0). The
+    1KOMMA5° backend is 1:1 exclusive: the previously bound EV, if any,
+    is released automatically. ``previous_ev_id`` is captured from the
+    live-coordinator cache before the write so automations can log the
+    swap; it is ``None`` when the wallbox had no assignment or when the
+    cache is not yet populated.
+    """
+    entry = _resolve_config_entry(hass, call)
+    wallbox_id: str = call.data["wallbox_id"]
+    ev_id: str = call.data["ev_id"]
+    data = entry.runtime_data
+
+    live = data.live_coordinator.data
+    if live is None:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="live_data_not_ready",
+        )
+    target_ev = next((ev for ev in live.ev_chargers if ev.id() == ev_id), None)
+    if target_ev is None:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="vehicle_not_found",
+            translation_placeholders={"ev_id": ev_id},
+        )
+    previous_ev_id = _previous_ev_id(live, wallbox_id)
+
+    await target_ev.assign_charger(wallbox_id)
+    await data.live_coordinator.async_request_refresh()
+    return cast(
+        ServiceResponse,
+        {"success": True, "previous_ev_id": previous_ev_id},
+    )
+
+
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register integration services."""
-
-    def _make_window_handler(
-        finder: Callable[..., dict[str, Any] | None],
-    ) -> Callable[[ServiceCall], Any]:
-        async def _handler(call: ServiceCall) -> ServiceResponse:
-            forecast, slot_count, earliest, latest = _resolve_window_inputs(hass, call)
-            result = finder(forecast, slot_count, earliest, latest)
-            if result is None:
-                return _empty_window_response()
-            return {"found": True, **result}
-
-        return _handler
-
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_GET_CHEAPEST_WINDOW,
-        _make_window_handler(find_cheapest_window),
-        schema=WINDOW_SERVICE_SCHEMA,
-        supports_response=SupportsResponse.ONLY,
+    registrations: tuple[tuple[str, Callable[[ServiceCall], Any], Any, Any], ...] = (
+        (
+            SERVICE_GET_CHEAPEST_WINDOW,
+            _make_window_handler(hass, find_cheapest_window),
+            WINDOW_SERVICE_SCHEMA,
+            SupportsResponse.ONLY,
+        ),
+        (
+            SERVICE_GET_MOST_EXPENSIVE_WINDOW,
+            _make_window_handler(hass, find_most_expensive_window),
+            WINDOW_SERVICE_SCHEMA,
+            SupportsResponse.ONLY,
+        ),
+        (
+            SERVICE_REFRESH_NOW,
+            partial(_refresh_now, hass),
+            REFRESH_SERVICE_SCHEMA,
+            SupportsResponse.OPTIONAL,
+        ),
+        (
+            SERVICE_GET_HEARTBEAT_METRICS,
+            partial(_get_heartbeat_metrics, hass),
+            HEARTBEAT_METRICS_SCHEMA,
+            SupportsResponse.ONLY,
+        ),
+        (
+            SERVICE_ASSIGN_EV_TO_WALLBOX,
+            partial(_assign_ev_to_wallbox, hass),
+            ASSIGN_EV_SCHEMA,
+            SupportsResponse.OPTIONAL,
+        ),
     )
-
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_GET_MOST_EXPENSIVE_WINDOW,
-        _make_window_handler(find_most_expensive_window),
-        schema=WINDOW_SERVICE_SCHEMA,
-        supports_response=SupportsResponse.ONLY,
-    )
-
-    async def _refresh_now(call: ServiceCall) -> ServiceResponse:
-        """Force one or all data coordinators to refresh.
-
-        Returns ``{"refreshed": [...], "failed": [...]}`` so automations can
-        gate on success — picked OPTIONAL so callers without
-        ``response_variable:`` get fire-and-forget semantics.
-        """
-        entry = _resolve_config_entry(hass, call)
-        target = call.data["coordinator"]
-        all_coords = entry.runtime_data.named_coordinators()
-        selected = all_coords if target == "all" else {target: all_coords[target]}
-
-        results = await asyncio.gather(
-            *(c.async_refresh() for c in selected.values()),
-            return_exceptions=True,
+    for name, handler, schema, supports_response in registrations:
+        hass.services.async_register(
+            DOMAIN,
+            name,
+            handler,
+            schema=schema,
+            supports_response=supports_response,
         )
-        refreshed: list[str] = []
-        failed: list[str] = []
-        for name, coord, result in zip(
-            selected, selected.values(), results, strict=True
-        ):
-            if isinstance(result, BaseException) or not coord.last_update_success:
-                failed.append(name)
-            else:
-                refreshed.append(name)
-        # str lists are valid JSON; cast past mypy's invariant JsonValueType.
-        return cast(ServiceResponse, {"refreshed": refreshed, "failed": failed})
-
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_REFRESH_NOW,
-        _refresh_now,
-        schema=REFRESH_SERVICE_SCHEMA,
-        supports_response=SupportsResponse.OPTIONAL,
-    )
-
-    async def _get_heartbeat_metrics(call: ServiceCall) -> ServiceResponse:
-        """Return the requested HeartbeatPrices window as a flat dict.
-
-        Absent windows respond ``{"available": false, "window": <name>}`` so
-        callers can branch on it instead of tripping over missing fields.
-        """
-        entry = _resolve_config_entry(hass, call)
-        window = call.data["window"]
-        prices = await entry.runtime_data.system.get_heartbeat_prices()
-        win = getattr(prices, window, None)
-        if win is None:
-            return cast(ServiceResponse, {"window": window, "available": False})
-        fields = {k: v for k, v in asdict(win).items() if k != "raw"}
-        return cast(ServiceResponse, {"window": window, "available": True, **fields})
-
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_GET_HEARTBEAT_METRICS,
-        _get_heartbeat_metrics,
-        schema=HEARTBEAT_METRICS_SCHEMA,
-        supports_response=SupportsResponse.ONLY,
-    )
-
-    async def _assign_ev_to_wallbox(call: ServiceCall) -> ServiceResponse:
-        """Bind a vehicle profile to a wallbox.
-
-        Wraps ``EVCharger.assign_charger(wallbox_id)`` (SDK ≥ 0.5.0). The
-        1KOMMA5° backend is 1:1 exclusive — the previously bound EV, if any,
-        is released automatically. ``previous_ev_id`` is captured from the
-        live-coordinator cache before the write so automations can log the
-        swap; it is ``None`` when the wallbox had no assignment or when the
-        cache is not yet populated.
-        """
-        entry = _resolve_config_entry(hass, call)
-        wallbox_id: str = call.data["wallbox_id"]
-        ev_id: str = call.data["ev_id"]
-        data = entry.runtime_data
-
-        live = data.live_coordinator.data
-        if live is None:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="live_data_not_ready",
-            )
-        target_ev = next((ev for ev in live.ev_chargers if ev.id() == ev_id), None)
-        if target_ev is None:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="vehicle_not_found",
-                translation_placeholders={"ev_id": ev_id},
-            )
-
-        known_wallbox_ids: set[str] = set()
-        previous_ev_id: str | None = None
-        for wb in getattr(live, "wallboxes", []) or []:
-            wb_id = getattr(wb, "id", None)
-            if wb_id:
-                known_wallbox_ids.add(wb_id)
-            if wb_id == wallbox_id:
-                previous_ev_id = getattr(wb, "assigned_ev_id", None)
-        if known_wallbox_ids and wallbox_id not in known_wallbox_ids:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="wallbox_not_found",
-                translation_placeholders={"wallbox_id": wallbox_id},
-            )
-
-        await target_ev.assign_charger(wallbox_id)
-        await data.live_coordinator.async_request_refresh()
-        return cast(
-            ServiceResponse,
-            {"success": True, "previous_ev_id": previous_ev_id},
-        )
-
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_ASSIGN_EV_TO_WALLBOX,
-        _assign_ev_to_wallbox,
-        schema=ASSIGN_EV_SCHEMA,
-        supports_response=SupportsResponse.OPTIONAL,
-    )

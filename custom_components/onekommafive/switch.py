@@ -102,12 +102,12 @@ class OneKomma5EMSSwitch(OneKomma5Entity, SwitchEntity):
             return None
         return self.coordinator.data.ems_settings.auto_mode
 
-    async def async_turn_on(self, **kwargs: Any) -> None:
+    async def async_turn_on(self, **_kwargs: Any) -> None:
         """Enable EMS auto mode."""
         await self._system.set_ems_mode(True)
         await self.coordinator.async_request_refresh()
 
-    async def async_turn_off(self, **kwargs: Any) -> None:
+    async def async_turn_off(self, **_kwargs: Any) -> None:
         """Disable EMS auto mode (switch to manual)."""
         await self._system.set_ems_mode(False)
         await self.coordinator.async_request_refresh()
