@@ -380,7 +380,7 @@ class TestStablePriceRestorePath:
             ],
         )
         caplog.set_level(
-            logging.DEBUG, logger="custom_components.onekommafive.sensor_entities"
+            logging.DEBUG, logger="custom_components.onekommafive.sensor_entities.price"
         )
         system = mock_system_factory(system_id="sys-1", prices=_market_prices_empty())
         await _setup(hass, system)

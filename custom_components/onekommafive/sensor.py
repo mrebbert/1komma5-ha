@@ -2,7 +2,7 @@
 
 This file only wires descriptions to entities in ``async_setup_entry``.
 Description dataclasses and the SENSORS tuples live in
-``sensor_descriptions.py``; entity classes live in ``sensor_entities.py``.
+``sensor_descriptions.py``; entity classes live in the ``sensor_entities/`` package.
 """
 
 from __future__ import annotations
