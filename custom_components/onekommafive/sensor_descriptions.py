@@ -1,7 +1,7 @@
 """Sensor description dataclasses and catalogues for the 1KOMMA5° integration.
 
 Pure data: dataclass descriptions plus the SENSORS tuples for each category.
-The actual entity classes live in ``sensor_entities.py``; the platform
+The actual entity classes live in the ``sensor_entities/`` package; the platform
 setup (``async_setup_entry``) that wires descriptions to entities lives in
 ``sensor.py``.
 """

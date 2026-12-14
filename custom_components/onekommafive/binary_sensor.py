@@ -18,7 +18,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from . import OneKomma5ConfigEntry
+from . import OneKomma5ConfigEntry, OneKomma5Data
 from .entity import (
     ASSET_TYPES_BY_DEVICE_KEY,
     OneKomma5OptimizationEntity,
@@ -40,6 +40,15 @@ from .helpers import active_optimization_event
 PARALLEL_UPDATES = 0
 
 
+@dataclass(frozen=True)
+class _Site:
+    """What the entity builders below read from the config entry."""
+
+    data: OneKomma5Data
+    system_id: str
+    assets_by_type: dict[str, Any]
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: OneKomma5ConfigEntry,
@@ -47,35 +56,53 @@ async def async_setup_entry(
 ) -> None:
     """Set up binary sensor entities from a config entry."""
     data = entry.runtime_data
-    system_id = data.system.id()
-    assets_by_type = resolve_assets_by_type(data)
+    site = _Site(
+        data=data,
+        system_id=data.system.id(),
+        assets_by_type=resolve_assets_by_type(data),
+    )
     entities: list[BinarySensorEntity] = [
+        *_price_and_site_entities(site),
+        *_asset_connectivity_entities(site),
+        *_optimization_decision_entities(site),
+        *_active_feature_entities(site),
+        *_details_flag_entities(site),
+        *_wallbox_connectivity_entities(site),
+    ]
+    apply_stable_entity_ids(entities, BINARY_SENSOR_DOMAIN)
+    async_add_entities(entities)
+
+
+def _price_and_site_entities(site: _Site) -> list[BinarySensorEntity]:
+    """Price markers and the site-wide connectivity sensor."""
+    data = site.data
+    return [
         OneKomma5CheapElectricitySensor(
-            data.price_coordinator,
-            system_id,
-            data.system_name,
+            data.price_coordinator, site.system_id, data.system_name
         ),
         OneKomma5CheapestHourNowSensor(
-            data.price_coordinator,
-            system_id,
-            data.system_name,
+            data.price_coordinator, site.system_id, data.system_name
         ),
         OneKomma5SiteConnectivitySensor(
-            data.system_status_coordinator,
-            system_id,
-            data.system_name,
+            data.system_status_coordinator, site.system_id, data.system_name
         ),
     ]
 
-    # Per-asset connectivity sensors — only register the asset types that the
-    # cloud reports for this site. Avoids permanently "unavailable" sensors on
-    # systems without e.g. a heat pump.
+
+def _asset_connectivity_entities(site: _Site) -> list[BinarySensorEntity]:
+    """One connectivity sensor per asset type the cloud reports for the site.
+
+    Skipping absent types avoids permanently unavailable sensors on systems
+    without e.g. a heat pump.
+    """
+    data = site.data
     status_data = data.system_status_coordinator.data
     observed_types: set[str] = (
         {a.type for a in status_data.assets}
         if status_data and status_data.assets
         else set()
     )
+    entities: list[BinarySensorEntity] = []
     for device_key, translation_key in ASSET_CONNECTIVITY_SENSORS:
         candidate_types = ASSET_TYPES_BY_DEVICE_KEY[device_key]
         matched_type = next((t for t in candidate_types if t in observed_types), None)
@@ -83,47 +110,60 @@ async def async_setup_entry(
             entities.append(
                 OneKomma5AssetTypeConnectivitySensor(
                     data.system_status_coordinator,
-                    system_id,
+                    site.system_id,
                     data.system_name,
                     matched_type,
                     translation_key,
                     device_key=device_key,
-                    asset=assets_by_type.get(matched_type),
+                    asset=site.assets_by_type.get(matched_type),
                     parent_device_id=data.system_device_id,
                 )
             )
+    return entities
 
-    entities.extend(
+
+def _optimization_decision_entities(site: _Site) -> list[BinarySensorEntity]:
+    """One binary sensor per AI optimization decision."""
+    data = site.data
+    return [
         OneKomma5OptimizationDecisionSensor(
             data.optimization_coordinator,
-            system_id,
+            site.system_id,
             data.system_name,
             spec,
-            asset=resolve_asset(assets_by_type, spec.device_key),
+            asset=resolve_asset(site.assets_by_type, spec.device_key),
             parent_device_id=data.system_device_id,
         )
         for spec in OPTIMIZATION_DECISION_SENSORS
-    )
+    ]
 
-    # Per-feature binary sensors — one Boolean per known feature flag in the
-    # SystemStatusCoordinator's active_features list. Lets automations gate
-    # on `condition: state binary_sensor.<sys>_dynamic_tariff_active is on`
-    # without having to parse the active_features attribute list manually.
-    entities.extend(
+
+def _active_feature_entities(site: _Site) -> list[BinarySensorEntity]:
+    """One Boolean per known feature flag in ``active_features``.
+
+    Automations can gate on `binary_sensor.<sys>_dynamic_tariff_active` without
+    parsing the ``active_features`` attribute list.
+    """
+    data = site.data
+    return [
         OneKomma5ActiveFeatureBinarySensor(
             data.system_status_coordinator,
-            system_id,
+            site.system_id,
             data.system_name,
             feature_name,
             translation_key,
         )
         for feature_name, translation_key in ACTIVE_FEATURE_BINARY_SENSORS
-    )
+    ]
 
-    entities.extend(
+
+def _details_flag_entities(site: _Site) -> list[BinarySensorEntity]:
+    """Flag sensors read from the system details."""
+    data = site.data
+    return [
         OneKomma5DetailsFlagSensor(
             data.system_status_coordinator,
-            system_id,
+            site.system_id,
             data.system_name,
             data.details,
             attr,
@@ -131,32 +171,31 @@ async def async_setup_entry(
             icon,
         )
         for attr, translation_key, icon in DETAILS_FLAG_SENSORS
-    )
+    ]
 
-    # Per-wallbox connectivity sensors — only on multi-wallbox setups.
-    # Single-wallbox users have `wallbox_connected` (aggregate) which
-    # already reports the correct state; adding an identical instance
-    # sensor would be noise. Automations that need to react to a specific
-    # wallbox on a multi-wallbox site can gate on
-    # `binary_sensor.<sys>_wallbox_<id>_connected`.
+
+def _wallbox_connectivity_entities(site: _Site) -> list[BinarySensorEntity]:
+    """Connectivity per wallbox, on multi-wallbox sites only.
+
+    A single wallbox already has the aggregate `wallbox_connected`; an identical
+    instance sensor would be noise. Automations can gate on
+    `binary_sensor.<sys>_wallbox_<id>_connected`.
+    """
+    data = site.data
     wallboxes = list(data.wallboxes)
-    if len(wallboxes) > 1:
-        for wallbox in wallboxes:
-            wb_id = getattr(wallbox, "id", None)
-            if not wb_id:
-                continue
-            entities.append(
-                OneKomma5WallboxConnectivitySensor(
-                    data.system_status_coordinator,
-                    system_id,
-                    data.system_name,
-                    wallbox,
-                    wallbox_count=len(wallboxes),
-                )
-            )
-
-    apply_stable_entity_ids(entities, BINARY_SENSOR_DOMAIN)
-    async_add_entities(entities)
+    if len(wallboxes) <= 1:
+        return []
+    return [
+        OneKomma5WallboxConnectivitySensor(
+            data.system_status_coordinator,
+            site.system_id,
+            data.system_name,
+            wallbox,
+            wallbox_count=len(wallboxes),
+        )
+        for wallbox in wallboxes
+        if getattr(wallbox, "id", None)
+    ]
 
 
 class OneKomma5CheapElectricitySensor(

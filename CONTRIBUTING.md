@@ -137,7 +137,7 @@ When something is broken and waiting for Sunday isn't acceptable:
 - The integration uses Python 3.12+ syntax (`type` aliases, PEP 695 generics, `datetime.UTC`).
 - All API calls go through `hass.async_add_executor_job` — the `onekommafive` library is synchronous (`requests` underneath).
 - Keep the pure helpers in `helpers.py` actually pure — no HA imports, no I/O. They are the only easily-testable surface.
-- New sensor entities should follow the description-based pattern already in use (see `sensor_descriptions.py`, `sensor_entities.py`, or `number.py:OneKomma5EVNumberDescription`).
+- New sensor entities should follow the description-based pattern already in use (see `sensor_descriptions.py`, `sensor_entities/`, or `number.py:OneKomma5EVNumberDescription`).
 
 ## License
 

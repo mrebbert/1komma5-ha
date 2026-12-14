@@ -274,12 +274,7 @@ def _proxy_blocks(
     if cheap_threshold == expensive_threshold:
         return []
 
-    blocks: list[tuple[str, dt.datetime, dt.datetime]] = []
-    current_class: str | None = None
-    block_start: dt.datetime | None = None
-    block_end: dt.datetime | None = None
-    block_slot_count = 0
-
+    slots: list[tuple[str | None, dt.datetime, dt.datetime]] = []
     for slot in forecast:
         slot_start = dt_util.as_utc(dt.datetime.fromisoformat(slot["start"]))
         slot_end = dt_util.as_utc(dt.datetime.fromisoformat(slot["end"]))
@@ -287,49 +282,32 @@ def _proxy_blocks(
             continue
         price = slot["price"]
         if price < cheap_threshold:
-            slot_class: str | None = PROXY_CHEAP_KEY
+            category: str | None = PROXY_CHEAP_KEY
         elif price > expensive_threshold:
-            slot_class = PROXY_EXPENSIVE_KEY
+            category = PROXY_EXPENSIVE_KEY
         else:
-            slot_class = None
+            category = None
+        slots.append((category, slot_start, slot_end))
 
-        contiguous = (
-            slot_class == current_class
-            and block_end is not None
-            and slot_start == block_end
-        )
-        if contiguous:
-            block_end = slot_end
-            block_slot_count += 1
-            continue
+    return [
+        (category, start, end)
+        for category, start, end, slot_count in _merge_adjacent(slots)
+        if category is not None and slot_count >= MIN_PROXY_SLOTS
+    ]
 
-        if (
-            current_class is not None
-            and block_slot_count >= MIN_PROXY_SLOTS
-            and block_start is not None
-            and block_end is not None
-        ):
-            blocks.append((current_class, block_start, block_end))
 
-        if slot_class is None:
-            current_class = None
-            block_start = block_end = None
-            block_slot_count = 0
-            continue
-        current_class = slot_class
-        block_start = slot_start
-        block_end = slot_end
-        block_slot_count = 1
-
-    if (
-        current_class is not None
-        and block_slot_count >= MIN_PROXY_SLOTS
-        and block_start is not None
-        and block_end is not None
-    ):
-        blocks.append((current_class, block_start, block_end))
-
-    return blocks
+def _merge_adjacent(
+    slots: list[tuple[str | None, dt.datetime, dt.datetime]],
+) -> list[tuple[str | None, dt.datetime, dt.datetime, int]]:
+    """Merge back-to-back slots of one category: ``(category, start, end, count)``."""
+    runs: list[tuple[str | None, dt.datetime, dt.datetime, int]] = []
+    for category, start, end in slots:
+        if runs and runs[-1][0] == category and runs[-1][2] == start:
+            _, run_start, _, count = runs[-1]
+            runs[-1] = (category, run_start, end, count + 1)
+        else:
+            runs.append((category, start, end, 1))
+    return runs
 
 
 class OneKomma5DecisionCalendar(CalendarEntity, OneKomma5OptimizationEntity):

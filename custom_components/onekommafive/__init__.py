@@ -18,6 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
+    from onekommafive.client import Client
     from onekommafive.models import (
         DeviceGateway,
         Subscription,
@@ -338,17 +339,45 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) -> bool:
-    """Set up 1KOMMA5° from a config entry."""
+@dataclass(frozen=True)
+class _SetupSnapshot:
+    """Rarely-changing system data fetched once per config-entry setup."""
+
+    system: System
+    name: str
+    details: SystemDetails | None
+    customer_id: str | None
+    price_guarantee: PriceGuarantee | None
+    co2_saved_kg: float | None
+    subscriptions: list[Subscription] | None
+    subscription_eligibility: list[SubscriptionEligibility] | None
+    sdk_version: str | None
+    wallboxes: list[Wallbox]
+    device_gateways: list[DeviceGateway]
+
+
+@dataclass(frozen=True)
+class _Coordinators:
+    """The eight coordinators of one config entry."""
+
+    live: OneKomma5LiveCoordinator
+    price: OneKomma5PriceCoordinator
+    optimization: OneKomma5OptimizationCoordinator
+    weather: OneKomma5WeatherCoordinator
+    system_status: OneKomma5SystemStatusCoordinator
+    energy: OneKomma5EnergyCoordinator
+    notifications: OneKomma5NotificationsCoordinator
+    heartbeat_prices: OneKomma5HeartbeatPricesCoordinator
+
+
+async def _async_create_client(
+    hass: HomeAssistant, entry: OneKomma5ConfigEntry
+) -> Client:
+    """Build the SDK client from the entry's refresh token or password."""
     from onekommafive.client import Client
-    from onekommafive.errors import AuthenticationError, RequestError
-    from onekommafive.systems import Systems
 
     username: str = entry.data[CONF_USERNAME]
-    password: str | None = entry.data.get(CONF_PASSWORD)
     refresh_token: str | None = entry.data.get(CONF_REFRESH_TOKEN)
-    system_id: str = entry.data[CONF_SYSTEM_ID]
-
     session = async_get_clientsession(hass)
     # SDK 1.4.0 routes through the vendor's BFF gateway by default, the
     # route its web app uses. ``ONEKOMMAFIVE_GATEWAY=direct`` reverts to the
@@ -361,19 +390,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) ->
         # explicit token replaces whatever an older cache file holds, so a
         # reauth with a fresh token cannot fall back to a dead one. The SDK
         # reads and writes the cache off the event loop.
-        client = Client.from_refresh_token(
+        return Client.from_refresh_token(
             username,
             refresh_token,
             session=session,
             token_cache=_token_cache_path(hass, entry.entry_id),
         )
-    else:
-        client = Client(username, password or "", session=session)
-        # A password entry never reads the token cache; drop a file left over
-        # from an earlier refresh-token setup so no stale credential stays.
-        await hass.async_add_executor_job(
-            _remove_token_cache, _token_cache_path(hass, entry.entry_id)
-        )
+    # A password entry never reads the token cache; drop a file left over
+    # from an earlier refresh-token setup so no stale credential stays.
+    await hass.async_add_executor_job(
+        _remove_token_cache, _token_cache_path(hass, entry.entry_id)
+    )
+    return Client(username, entry.data.get(CONF_PASSWORD) or "", session=session)
+
+
+async def _async_fetch_snapshot(
+    hass: HomeAssistant, client: Client, system_id: str
+) -> _SetupSnapshot:
+    """Fetch the system and its setup-time metadata, mapping SDK errors to HA's."""
+    from onekommafive.errors import AuthenticationError, RequestError
+    from onekommafive.systems import Systems
+
     try:
         system = await Systems(client).get_system(system_id)
         info = await system.info()
@@ -387,10 +424,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) ->
         # dump lacks the extra fields and the active-features endpoint
         # is skipped (customer_id is required for that call).
         details = await _safe_afetch("System details", system.get_details)
-        cust_id = getattr(details, "customer_id", None) if details else None
-        price_guarantee = await _extract_price_guarantee(system, cust_id)
+        customer_id = getattr(details, "customer_id", None) if details else None
+        price_guarantee = await _extract_price_guarantee(system, customer_id)
         co2_saved_kg = await _extract_co2_saved(system)
-        subscriptions = await _extract_subscriptions(system, cust_id)
+        subscriptions = await _extract_subscriptions(system, customer_id)
         subscription_eligibility = await _extract_subscription_eligibility(system)
         # importlib.metadata reads distribution files — stays in the executor.
         sdk_version = await hass.async_add_executor_job(_read_sdk_version)
@@ -404,49 +441,76 @@ async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) ->
         device_gateways = (
             await _safe_afetch("Device gateways", system.get_device_gateways) or []
         )
-        system_name = name
     except AuthenticationError as err:
         raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
     except RequestError as err:
         raise ConfigEntryNotReady(f"Cannot connect to 1KOMMA5° API: {err}") from err
-
-    customer_id = getattr(details, "customer_id", None) if details else None
-    currency = resolve_currency(
-        getattr(details, "address_country", None) if details else None
+    return _SetupSnapshot(
+        system=system,
+        name=name,
+        details=details,
+        customer_id=customer_id,
+        price_guarantee=price_guarantee,
+        co2_saved_kg=co2_saved_kg,
+        subscriptions=subscriptions,
+        subscription_eligibility=subscription_eligibility,
+        sdk_version=sdk_version,
+        wallboxes=wallboxes,
+        device_gateways=device_gateways,
     )
 
-    emp_type = get_emp_type(details)
-    live_coordinator = OneKomma5LiveCoordinator(
-        hass, system, is_1k5=is_1k5_backend(emp_type), entry_id=entry.entry_id
-    )
-    price_coordinator = OneKomma5PriceCoordinator(hass, system)
-    optimization_coordinator = OneKomma5OptimizationCoordinator(hass, system)
-    weather_coordinator = OneKomma5WeatherCoordinator(hass, system)
-    system_status_coordinator = OneKomma5SystemStatusCoordinator(
-        hass, system, customer_id
-    )
-    energy_coordinator = OneKomma5EnergyCoordinator(hass, system)
-    notifications_coordinator = OneKomma5NotificationsCoordinator(
-        hass, system, entry.entry_id
-    )
-    heartbeat_prices_coordinator = OneKomma5HeartbeatPricesCoordinator(hass, system)
 
-    await live_coordinator.async_config_entry_first_refresh()
+def _create_coordinators(
+    hass: HomeAssistant, entry: OneKomma5ConfigEntry, snapshot: _SetupSnapshot
+) -> _Coordinators:
+    """Instantiate the coordinators; no network access yet."""
+    system = snapshot.system
+    return _Coordinators(
+        live=OneKomma5LiveCoordinator(
+            hass,
+            system,
+            is_1k5=is_1k5_backend(get_emp_type(snapshot.details)),
+            entry_id=entry.entry_id,
+        ),
+        price=OneKomma5PriceCoordinator(hass, system),
+        optimization=OneKomma5OptimizationCoordinator(hass, system),
+        weather=OneKomma5WeatherCoordinator(hass, system),
+        system_status=OneKomma5SystemStatusCoordinator(
+            hass, system, snapshot.customer_id
+        ),
+        energy=OneKomma5EnergyCoordinator(hass, system),
+        notifications=OneKomma5NotificationsCoordinator(hass, system, entry.entry_id),
+        heartbeat_prices=OneKomma5HeartbeatPricesCoordinator(hass, system),
+    )
+
+
+async def _async_first_refresh(coordinators: _Coordinators) -> None:
+    """Refresh every coordinator once; only the live one can fail setup."""
+    await coordinators.live.async_config_entry_first_refresh()
 
     # Only the live coordinator is critical for setup. The rest are non-critical:
     # async_refresh() logs failures and never raises here, so a rate-limited or
     # temporarily-unavailable first fetch just leaves those entities unavailable
     # until the next scheduled interval — setup proceeds regardless.
     for coordinator in (
-        price_coordinator,
-        optimization_coordinator,
-        weather_coordinator,
-        system_status_coordinator,
-        energy_coordinator,
-        notifications_coordinator,
-        heartbeat_prices_coordinator,
+        coordinators.price,
+        coordinators.optimization,
+        coordinators.weather,
+        coordinators.system_status,
+        coordinators.energy,
+        coordinators.notifications,
+        coordinators.heartbeat_prices,
     ):
         await coordinator.async_refresh()
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) -> bool:
+    """Set up 1KOMMA5° from a config entry."""
+    system_id: str = entry.data[CONF_SYSTEM_ID]
+    client = await _async_create_client(hass, entry)
+    snapshot = await _async_fetch_snapshot(hass, client, system_id)
+    coordinators = _create_coordinators(hass, entry, snapshot)
+    await _async_first_refresh(coordinators)
 
     # Pre-create the system parent device so child DeviceInfo entries can link
     # via `via_device_id` (device_registry id string) instead of the deprecated
@@ -455,53 +519,55 @@ async def async_setup_entry(hass: HomeAssistant, entry: OneKomma5ConfigEntry) ->
     device_registry = dr.async_get(hass)
     parent_device = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
-        **device_info_kwargs(system_device_info(system_id, system_name)),
+        **device_info_kwargs(system_device_info(system_id, snapshot.name)),
     )
-
     wallbox_device_ids = _setup_wallbox_sub_devices(
         device_registry=device_registry,
         entry=entry,
         system_id=system_id,
         parent_device_id=parent_device.id,
-        wallboxes=wallboxes,
-        system_status_coordinator=system_status_coordinator,
+        wallboxes=snapshot.wallboxes,
+        system_status_coordinator=coordinators.system_status,
     )
     _remove_stale_wallbox_devices(
         device_registry=device_registry,
         entry_id=entry.entry_id,
         system_id=system_id,
-        wallboxes=wallboxes,
+        wallboxes=snapshot.wallboxes,
     )
+
     entry.runtime_data = OneKomma5Data(
-        live_coordinator=live_coordinator,
-        price_coordinator=price_coordinator,
-        optimization_coordinator=optimization_coordinator,
-        weather_coordinator=weather_coordinator,
-        system_status_coordinator=system_status_coordinator,
-        energy_coordinator=energy_coordinator,
-        notifications_coordinator=notifications_coordinator,
-        heartbeat_prices_coordinator=heartbeat_prices_coordinator,
-        system=system,
-        system_name=system_name,
-        details=details,
-        customer_id=customer_id,
-        currency=currency,
-        price_guarantee=price_guarantee,
-        co2_saved_kg=co2_saved_kg,
-        subscriptions=subscriptions,
-        subscription_eligibility=subscription_eligibility,
+        live_coordinator=coordinators.live,
+        price_coordinator=coordinators.price,
+        optimization_coordinator=coordinators.optimization,
+        weather_coordinator=coordinators.weather,
+        system_status_coordinator=coordinators.system_status,
+        energy_coordinator=coordinators.energy,
+        notifications_coordinator=coordinators.notifications,
+        heartbeat_prices_coordinator=coordinators.heartbeat_prices,
+        system=snapshot.system,
+        system_name=snapshot.name,
+        details=snapshot.details,
+        customer_id=snapshot.customer_id,
+        currency=resolve_currency(
+            getattr(snapshot.details, "address_country", None)
+            if snapshot.details
+            else None
+        ),
+        price_guarantee=snapshot.price_guarantee,
+        co2_saved_kg=snapshot.co2_saved_kg,
+        subscriptions=snapshot.subscriptions,
+        subscription_eligibility=snapshot.subscription_eligibility,
         system_device_id=parent_device.id,
-        emp_type=emp_type,
-        sdk_version=sdk_version,
-        wallboxes=wallboxes,
+        emp_type=get_emp_type(snapshot.details),
+        sdk_version=snapshot.sdk_version,
+        wallboxes=snapshot.wallboxes,
         wallbox_device_ids=wallbox_device_ids,
-        device_gateways=device_gateways,
+        device_gateways=snapshot.device_gateways,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
-
     return True
 
 
