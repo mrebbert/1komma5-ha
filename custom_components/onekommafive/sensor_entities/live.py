@@ -206,6 +206,7 @@ class OneKomma5ApplianceLiveSensor(OneKomma5Entity, SensorEntity):
         asset: Any | None = None,
         parent_device_id: str | None = None,
         label: str | None = None,
+        object_id_suffix: str | None = None,
     ) -> None:
         list_attr, translation_key = self._KINDS[kind]
         super().__init__(
@@ -216,6 +217,7 @@ class OneKomma5ApplianceLiveSensor(OneKomma5Entity, SensorEntity):
             device_key=None if device_info is not None else kind,
             asset=asset,
             parent_device_id=parent_device_id,
+            object_id_suffix=object_id_suffix,
         )
         if device_info is not None:
             self._attr_device_info = device_info
@@ -261,6 +263,7 @@ class OneKomma5WallboxVehicleSocSensor(OneKomma5Entity, SensorEntity):
         wallbox_id: str,
         *,
         device_info: DeviceInfo,
+        object_id_suffix: str,
     ) -> None:
         super().__init__(
             coordinator,
@@ -268,6 +271,7 @@ class OneKomma5WallboxVehicleSocSensor(OneKomma5Entity, SensorEntity):
             system_name,
             f"wallbox_{wallbox_id}_vehicle_soc",
             device_key=None,
+            object_id_suffix=object_id_suffix,
         )
         self._attr_device_info = device_info
         self._wallbox_id = wallbox_id
