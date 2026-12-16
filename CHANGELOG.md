@@ -5,7 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.1.86] - 2026-12-19
+## [0.1.87] - 2026-12-16
+
+### Changed
+- **Readable entity IDs for the per-device sensors.** The vehicle state of charge and the per-wallbox and per-heat-pump power sensors carried the API's internal ID in their entity ID. New entities now use the device name instead, for example `sensor.<system>_garage_power` or `sensor.<system>_wallbox_vehicle_soc`. Existing entities keep their ID, and unique IDs stay unchanged.
+
+## [0.1.86] - 2026-12-16
 
 ### Added
 - **Vehicle state of charge per wallbox** (`wallbox_<id>_vehicle_soc`). It shows the charge level that the wallbox reads from the plugged-in vehicle. It stays `unknown` when the 1KOMMA5° API reports no value for your wallbox.

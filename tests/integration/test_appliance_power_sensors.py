@@ -194,3 +194,55 @@ async def test_vehicle_soc_exists_on_single_wallbox_site(
     device = dr.async_get(hass).async_get(entry.device_id)
     assert device is not None
     assert (DOMAIN, "system-uuid-1_wallbox") in device.identifiers
+
+
+async def test_entity_ids_read_names_not_api_ids(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    """The unique_id keeps the API id; the entity_id uses the device name."""
+    system = mock_system_factory(
+        wallboxes=[_wallbox("wb1", "Garage"), _wallbox("wb2", "Carport")],
+        assets=[
+            _asset("HEAT_PUMP", id_="hp1", name="Haus"),
+            _asset("HEAT_PUMP", id_="hp2"),
+        ],
+        live_overview=_live(
+            ev_chargers=[
+                LiveEvCharger("wb1", 1.0, 0.5, None),
+                LiveEvCharger("wb2", 2.0, 0.6, None),
+            ],
+            heat_pumps=[LiveHeatPump("hp1", 3.0), LiveHeatPump("hp2", 4.0)],
+        ),
+    )
+    await setup_integration(system)
+
+    registry = er.async_get(hass)
+    expected = {
+        "system-uuid-1_wallbox_wb1_vehicle_soc": "garage_vehicle_soc",
+        "system-uuid-1_wallbox_wb2_power": "carport_power",
+        "system-uuid-1_heat_pump_hp1_power": "heat_pump_haus_power",
+        "system-uuid-1_heat_pump_hp2_power": "heat_pump_2_power",
+    }
+    for unique_id, suffix in expected.items():
+        entity_id = _entity_id(hass, unique_id)
+        assert entity_id is not None, unique_id
+        assert entity_id.endswith(f"_{suffix}"), entity_id
+        assert "wb1" not in entity_id and "hp1" not in entity_id
+        assert registry.async_get(entity_id) is not None
+
+
+async def test_single_wallbox_entity_id_has_no_api_id(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    """A single wallbox gets ``<system>_wallbox_vehicle_soc``."""
+    system = mock_system_factory(
+        wallboxes=[_wallbox("wb1", "Garage")],
+        live_overview=_live(
+            ev_chargers=[LiveEvCharger("wb1", 0.0, 0.5, None)], heat_pumps=[]
+        ),
+    )
+    await setup_integration(system)
+
+    entity_id = _entity_id(hass, "system-uuid-1_wallbox_wb1_vehicle_soc")
+    assert entity_id is not None
+    assert entity_id.endswith("_wallbox_vehicle_soc")

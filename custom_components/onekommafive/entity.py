@@ -339,12 +339,19 @@ class SystemEntityBase[C: DataUpdateCoordinator[Any]](CoordinatorEntity[C]):
         device_key: str | None = None,
         asset: Any | None = None,
         parent_device_id: str | None = None,
+        object_id_suffix: str | None = None,
     ) -> None:
-        """Initialize the entity."""
+        """Initialize the entity.
+
+        ``object_id_suffix`` replaces ``unique_id_suffix`` in the entity_id
+        when the unique_id carries an API id that reads badly there.
+        """
         super().__init__(coordinator)
         self._system_id = system_id
         self._attr_unique_id = f"{system_id}_{unique_id_suffix}"
-        self._stable_object_id = f"{slugify(system_name)}_{unique_id_suffix}"
+        self._stable_object_id = (
+            f"{slugify(system_name)}_{object_id_suffix or unique_id_suffix}"
+        )
         key = device_key if device_key is not None else self._device_key
         if key is not None and asset is not None:
             self._attr_device_info = asset_device_info(

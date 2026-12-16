@@ -15,6 +15,7 @@ from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import slugify
 
 from . import OneKomma5ConfigEntry, OneKomma5Data
 from .const import (
@@ -185,61 +186,69 @@ def _live_and_energy_entities(site: _Site) -> list[SensorEntity]:
 def _appliance_entities(site: _Site) -> list[SensorEntity]:
     """Live power per wallbox and per heat pump, on multi-device sites only.
 
-    The vehicle SoC sensor is the exception: every wallbox gets one. With one wallbox or one heat pump the per-device card repeats the
-    aggregate sensor. The wallbox count must match the count the sub-devices
-    were registered with.
+    With one wallbox or one heat pump the per-device card repeats the
+    aggregate sensor. The vehicle SoC sensor is the exception: every wallbox
+    gets one. The wallbox count must match the count the sub-devices were
+    registered with. The unique_ids carry the API ids; the entity_ids read
+    the device name instead.
     """
     data = site.data
     entities: list[SensorEntity] = []
 
     wallbox_count = len(data.wallboxes)
-    # The vehicle SoC exists per wallbox, also on single-wallbox sites.
-    entities.extend(
-        OneKomma5WallboxVehicleSocSensor(
-            data.live_coordinator,
-            site.system_id,
-            site.system_name,
-            wallbox.id,
-            device_info=attach_to_wallbox_sub_device(
-                site.system_id, wallbox.id, wallbox_count
-            ),
+    multi = wallbox_count > 1
+    for index, wallbox in enumerate(data.wallboxes, start=1):
+        if not wallbox.id:
+            continue
+        device_info = attach_to_wallbox_sub_device(
+            site.system_id, wallbox.id, wallbox_count
         )
-        for wallbox in data.wallboxes
-        if wallbox.id
-    )
-    if wallbox_count > 1:
-        entities.extend(
-            OneKomma5ApplianceLiveSensor(
+        slug = (
+            (slugify(wallbox.name or "") or f"wallbox_{index}") if multi else "wallbox"
+        )
+        # The vehicle SoC exists per wallbox, also on single-wallbox sites.
+        entities.append(
+            OneKomma5WallboxVehicleSocSensor(
                 data.live_coordinator,
                 site.system_id,
                 site.system_name,
-                "wallbox",
                 wallbox.id,
-                device_info=attach_to_wallbox_sub_device(
-                    site.system_id, wallbox.id, wallbox_count
-                ),
+                device_info=device_info,
+                object_id_suffix=f"{slug}_vehicle_soc",
             )
-            for wallbox in data.wallboxes
-            if wallbox.id
         )
+        if multi:
+            entities.append(
+                OneKomma5ApplianceLiveSensor(
+                    data.live_coordinator,
+                    site.system_id,
+                    site.system_name,
+                    "wallbox",
+                    wallbox.id,
+                    device_info=device_info,
+                    object_id_suffix=f"{slug}_power",
+                )
+            )
 
     status_data = data.system_status_coordinator.data
     assets = status_data.assets_by_type_list if status_data is not None else {}
     heat_pumps = [a for a in assets.get("HEAT_PUMP", []) if getattr(a, "id", None)]
     if len(heat_pumps) > 1:
-        entities.extend(
-            OneKomma5ApplianceLiveSensor(
-                data.live_coordinator,
-                site.system_id,
-                site.system_name,
-                "heat_pump",
-                heat_pump.id,
-                asset=site.asset("heat_pump"),
-                parent_device_id=data.system_device_id,
-                label=getattr(heat_pump, "name", None) or str(index),
+        for index, heat_pump in enumerate(heat_pumps, start=1):
+            label = getattr(heat_pump, "name", None) or str(index)
+            entities.append(
+                OneKomma5ApplianceLiveSensor(
+                    data.live_coordinator,
+                    site.system_id,
+                    site.system_name,
+                    "heat_pump",
+                    heat_pump.id,
+                    asset=site.asset("heat_pump"),
+                    parent_device_id=data.system_device_id,
+                    label=label,
+                    object_id_suffix=f"heat_pump_{slugify(label)}_power",
+                )
             )
-            for index, heat_pump in enumerate(heat_pumps, start=1)
-        )
     return entities
 
 
