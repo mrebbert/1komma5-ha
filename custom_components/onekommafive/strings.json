@@ -272,6 +272,9 @@
       "wallbox_power": {
         "name": "Ladeleistung"
       },
+      "wallbox_vehicle_soc": {
+        "name": "Fahrzeug-Ladestand"
+      },
       "heat_pump_power_named": {
         "name": "Leistung Wärmepumpe {name}"
       },

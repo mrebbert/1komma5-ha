@@ -18,7 +18,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfPower
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfPower
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -233,4 +233,52 @@ class OneKomma5ApplianceLiveSensor(OneKomma5Entity, SensorEntity):
         for card in getattr(data.live_overview, self._list_attr, None) or []:
             if card.appliance_id == self._appliance_id:
                 return cast(float | None, card.power)
+        return None
+
+
+class OneKomma5WallboxVehicleSocSensor(OneKomma5Entity, SensorEntity):
+    """State of charge of the vehicle plugged into one wallbox.
+
+    Reads ``currentSoc`` (decimal 0-1) from the wallbox's per-device card in
+    ``LiveOverview.ev_chargers`` and reports percent. The backend fills it
+    only for wallboxes that read the vehicle's SoC themselves; everywhere
+    else the card carries ``null`` and the sensor stays unknown. It differs
+    from the manual "Fahrzeug-Akkustand" number, which holds the value the
+    user entered for charge planning.
+    """
+
+    _attr_device_class = SensorDeviceClass.BATTERY
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_suggested_display_precision = 0
+    _attr_translation_key = "wallbox_vehicle_soc"
+
+    def __init__(
+        self,
+        coordinator: Any,
+        system_id: str,
+        system_name: str,
+        wallbox_id: str,
+        *,
+        device_info: DeviceInfo,
+    ) -> None:
+        super().__init__(
+            coordinator,
+            system_id,
+            system_name,
+            f"wallbox_{wallbox_id}_vehicle_soc",
+            device_key=None,
+        )
+        self._attr_device_info = device_info
+        self._wallbox_id = wallbox_id
+
+    @property
+    def native_value(self) -> float | None:
+        data = self.coordinator.data
+        if data is None:
+            return None
+        for card in data.live_overview.ev_chargers or []:
+            if card.appliance_id == self._wallbox_id:
+                soc = card.current_soc
+                return None if soc is None else round(soc * 100, 1)
         return None

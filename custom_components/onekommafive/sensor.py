@@ -67,6 +67,7 @@ from .sensor_entities import (
     OneKomma5StablePriceSensor,
     OneKomma5SubscriptionEligibilitySensor,
     OneKomma5SystemAgeDaysSensor,
+    OneKomma5WallboxVehicleSocSensor,
     OneKomma5WeatherSensor,
 )
 
@@ -184,7 +185,7 @@ def _live_and_energy_entities(site: _Site) -> list[SensorEntity]:
 def _appliance_entities(site: _Site) -> list[SensorEntity]:
     """Live power per wallbox and per heat pump, on multi-device sites only.
 
-    With one wallbox or one heat pump the per-device card repeats the
+    The vehicle SoC sensor is the exception: every wallbox gets one. With one wallbox or one heat pump the per-device card repeats the
     aggregate sensor. The wallbox count must match the count the sub-devices
     were registered with.
     """
@@ -192,6 +193,20 @@ def _appliance_entities(site: _Site) -> list[SensorEntity]:
     entities: list[SensorEntity] = []
 
     wallbox_count = len(data.wallboxes)
+    # The vehicle SoC exists per wallbox, also on single-wallbox sites.
+    entities.extend(
+        OneKomma5WallboxVehicleSocSensor(
+            data.live_coordinator,
+            site.system_id,
+            site.system_name,
+            wallbox.id,
+            device_info=attach_to_wallbox_sub_device(
+                site.system_id, wallbox.id, wallbox_count
+            ),
+        )
+        for wallbox in data.wallboxes
+        if wallbox.id
+    )
     if wallbox_count > 1:
         entities.extend(
             OneKomma5ApplianceLiveSensor(

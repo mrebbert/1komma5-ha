@@ -272,6 +272,9 @@
       "wallbox_power": {
         "name": "Latausteho"
       },
+      "wallbox_vehicle_soc": {
+        "name": "Ajoneuvon varaustaso"
+      },
       "heat_pump_power_named": {
         "name": "Lämpöpumpun {name} teho"
       },
