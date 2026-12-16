@@ -272,6 +272,9 @@
       "wallbox_power": {
         "name": "Potencia de carga"
       },
+      "wallbox_vehicle_soc": {
+        "name": "Carga del vehículo"
+      },
       "heat_pump_power_named": {
         "name": "Potencia bomba de calor {name}"
       },

@@ -142,3 +142,55 @@ async def test_two_heat_pumps_get_named_power_sensors(
     assert second_state.state == STATE_UNKNOWN
     # No asset name: the placeholder falls back to the 1-based position.
     assert "2" in second_state.attributes["friendly_name"]
+
+
+async def test_vehicle_soc_reads_percent_per_wallbox(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    """The decimal currentSoc shows as percent; a missing value reads unknown."""
+    system = mock_system_factory(
+        wallboxes=[_wallbox("wb1", "Garage"), _wallbox("wb2", "Carport")],
+        live_overview=_live(
+            ev_chargers=[
+                LiveEvCharger("wb1", 7000.0, 0.634, None),
+                LiveEvCharger("wb2", 0.0, None, None),
+            ],
+            heat_pumps=[],
+        ),
+    )
+    await setup_integration(system)
+
+    first = _entity_id(hass, "system-uuid-1_wallbox_wb1_vehicle_soc")
+    second = _entity_id(hass, "system-uuid-1_wallbox_wb2_vehicle_soc")
+    assert first is not None and second is not None
+    first_state = hass.states.get(first)
+    assert first_state is not None
+    assert first_state.state == "63.4"
+    assert first_state.attributes["unit_of_measurement"] == "%"
+    assert first_state.attributes["device_class"] == "battery"
+    second_state = hass.states.get(second)
+    assert second_state is not None
+    assert second_state.state == STATE_UNKNOWN
+
+
+async def test_vehicle_soc_exists_on_single_wallbox_site(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    """A single wallbox gets the sensor too, on the historical sub-device."""
+    system = mock_system_factory(
+        wallboxes=[_wallbox("wb1", "Garage")],
+        live_overview=_live(
+            ev_chargers=[LiveEvCharger("wb1", 0.0, 0.5, None)], heat_pumps=[]
+        ),
+    )
+    await setup_integration(system)
+
+    entity_id = _entity_id(hass, "system-uuid-1_wallbox_wb1_vehicle_soc")
+    assert entity_id is not None
+    state = hass.states.get(entity_id)
+    assert state is not None and state.state == "50.0"
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry is not None and entry.device_id is not None
+    device = dr.async_get(hass).async_get(entry.device_id)
+    assert device is not None
+    assert (DOMAIN, "system-uuid-1_wallbox") in device.identifiers

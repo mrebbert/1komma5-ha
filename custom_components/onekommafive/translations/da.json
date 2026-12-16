@@ -272,6 +272,9 @@
       "wallbox_power": {
         "name": "Ladeeffekt"
       },
+      "wallbox_vehicle_soc": {
+        "name": "Køretøjets ladetilstand"
+      },
       "heat_pump_power_named": {
         "name": "Varmepumpe {name} effekt"
       },

@@ -27,6 +27,7 @@ from .live import (
     OneKomma5EVSensor,
     OneKomma5LiveSensor,
     OneKomma5OptimizationSensor,
+    OneKomma5WallboxVehicleSocSensor,
     OneKomma5WeatherSensor,
 )
 from .price import (
@@ -51,6 +52,7 @@ __all__ = [
     "OneKomma5ActiveFeaturesSensor",
     "OneKomma5ActiveSubscriptionsSensor",
     "OneKomma5ApplianceLiveSensor",
+    "OneKomma5WallboxVehicleSocSensor",
     "OneKomma5CheapestChargingWindowSensor",
     "OneKomma5CheapestChargingWindowTomorrowSensor",
     "OneKomma5ConsumerCostSensor",

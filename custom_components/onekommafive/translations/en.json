@@ -272,6 +272,9 @@
       "wallbox_power": {
         "name": "Charging power"
       },
+      "wallbox_vehicle_soc": {
+        "name": "Vehicle state of charge"
+      },
       "heat_pump_power_named": {
         "name": "Heat pump {name} power"
       },
