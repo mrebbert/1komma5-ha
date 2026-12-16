@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.86] - 2026-12-19
+
 ### Added
 - **Vehicle state of charge per wallbox** (`wallbox_<id>_vehicle_soc`). It shows the charge level that the wallbox reads from the plugged-in vehicle. It stays `unknown` when the 1KOMMA5° API reports no value for your wallbox.
 
