@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.88] - 2026-12-19
+
+### Changed
+- **Requires `onekommafive` 1.7.0 or newer** (was 1.6.2). The new library version reads the active features and the price guarantee from the routes the 1KOMMA5° app uses. Home Assistant installs it on the next restart.
+- **Example dashboard.** The vehicle block in `dashboard/dashboard-showcase.yaml` used outdated entity names, so the Smart-Charge settings never showed. It now uses the current names and the placeholders `EV_1_ID`, `EV_2_ID`, and so on.
+
 ## [0.1.87] - 2026-12-16
 
 ### Changed
