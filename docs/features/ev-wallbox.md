@@ -54,7 +54,7 @@ One import per vehicle.
 
 ## Mirror your car's battery sensor
 
-Trigger on your EV integration's battery-level sensor, assert `is_number`, and `number.set_value` on `number.<car>_fahrzeug_akkustand_manuell`. The target entity is `unavailable` outside `SMART_CHARGE` mode, so the condition `not is_state(target, 'unavailable')` keeps the automation idle in the other modes.
+Trigger on your EV integration's battery-level sensor, assert `is_number`, and `number.set_value` on `number.<system>_<ev_id>_current_soc_number`. The target entity is `unavailable` outside `SMART_CHARGE` mode, so the condition `not is_state(target, 'unavailable')` keeps the automation idle in the other modes.
 
 ## Multi-wallbox topology
 

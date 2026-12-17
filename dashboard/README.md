@@ -57,7 +57,7 @@ The option labels and the helper name are German on purpose because the dashboar
    |-------------|-------------|-----------------|
    | `SYSTEM_NAME` | Your system name prefix | **Settings → Devices & Services → 1KOMMA5°**, visible on any entity ID |
    | `WALLBOX` | The wallbox sub-device slug | `wallbox` on single-wallbox sites; the wallbox-name slug on multi-wallbox sites (visible in `select.SYSTEM_NAME_<wallbox>_assigned_vehicle`) |
-   | `EV_1_PREFIX`, `EV_2_PREFIX`, … | Entity prefix per EV | Visible on the EV's own entities (`volkswagen_id_4`, or the long `<owner>_<uuid>` for backend test profiles) |
+   | `EV_1_ID`, `EV_2_ID`, … | Vehicle id per EV | The UUID between the system name and the suffix in the EV's own entity IDs, e.g. `select.SYSTEM_NAME_<uuid>_charging_mode_select` |
    | `EV_1_SLUG`, `EV_2_SLUG`, … | Slug per EV in the assignment selector | Read `attributes.options` on `select.SYSTEM_NAME_<wallbox>_assigned_vehicle` (e.g. `id_5`, `dummy`) |
 
    Duplicate the two conditional blocks (Lademodus + Smart-Charge-Einstellungen) once per EV. Sites with a single EV need only the `EV_1_*` block.

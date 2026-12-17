@@ -15,7 +15,7 @@ The dashboard needs two custom Lovelace cards and one helper:
 - `button-card` — the cost time-range switcher.
 - `input_select.stromkosten_zeitspanne` (helper: `Täglich` / `Wöchentlich` / `Monatlich` / `Jährlich`) — drives the cost and per-consumer-cost charts.
 
-The dashboard YAML carries two placeholders you fill in once at import: `SYSTEM_NAME` and `CAR_IDENTIFIER`.
+The dashboard YAML carries placeholders you fill in once at import: `SYSTEM_NAME`, `WALLBOX` and one `EV_N_ID` / `EV_N_SLUG` pair per vehicle (see the [dashboard README](https://github.com/mrebbert/1komma5-ha/blob/main/dashboard/README.md)).
 
 ### AI decisions calendar card
 

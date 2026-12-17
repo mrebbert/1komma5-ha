@@ -12,9 +12,9 @@
 #   - SYSTEM_NAME      → your system's entity prefix
 #                         (Settings → Devices → 1KOMMA5° → device name slug;
 #                          default is the slugified system title, e.g. "1k5")
-#   - CAR_IDENTIFIER   → your vehicle entity prefix
-#                         (HA generates this from manufacturer + model on
-#                          first install, e.g. "volkswagen_id_4")
+#   - EV_1_ID, EV_2_ID → the vehicle id inside the entity ids of your EV
+#                         (e.g. select.SYSTEM_NAME_<uuid>_charging_mode_select;
+#                          one block per EV in the Fahrzeug view)
 #
 # If your 1KOMMA5° device is assigned to an HA area, HA may prefix new
 # entity_ids with the area slug (e.g. "garage_SYSTEM_NAME_…"). Adjust the
@@ -423,8 +423,8 @@ views:
       # einzelnen Wallbox `wallbox`, bei mehreren den Slug des Wallbox-Namens
       # (z. B. select.SYSTEM_NAME_garage_assigned_vehicle) — dann pro Wallbox
       # einen eigenen Block. Placeholder:
-      #   EV_N_PREFIX  = Entity-Prefix des EV (z. B. `volkswagen_id_4` oder
-      #                  `<owner>_<uuid>`)
+      #   EV_N_ID      = Fahrzeug-ID im Entity-Namen des EV (die UUID in
+      #                  select.SYSTEM_NAME_<uuid>_charging_mode_select)
       #   EV_N_SLUG    = Slug im Assignment-Selektor (aus `attributes.options`)
       - type: grid
         cards:
@@ -449,7 +449,7 @@ views:
             card:
               type: entities
               entities:
-                - entity: select.EV_1_PREFIX_lademodus
+                - entity: select.SYSTEM_NAME_EV_1_ID_charging_mode_select
           - type: conditional
             conditions:
               - condition: state
@@ -458,24 +458,24 @@ views:
             card:
               type: entities
               entities:
-                - entity: select.EV_2_PREFIX_lademodus
+                - entity: select.SYSTEM_NAME_EV_2_ID_charging_mode_select
           - type: conditional
             conditions:
               - condition: state
                 entity: select.SYSTEM_NAME_WALLBOX_assigned_vehicle
                 state: EV_1_SLUG
               - condition: state
-                entity: select.EV_1_PREFIX_lademodus
+                entity: select.SYSTEM_NAME_EV_1_ID_charging_mode_select
                 state: smart_charge
             card:
               type: entities
               title: Smart-Charge Einstellungen
               entities:
-                - entity: number.EV_1_PREFIX_fahrzeug_akkustand_manuell
+                - entity: number.SYSTEM_NAME_EV_1_ID_current_soc_number
                   name: Akkustand aktuell
-                - entity: number.EV_1_PREFIX_ziel_akkustand
+                - entity: number.SYSTEM_NAME_EV_1_ID_target_soc_number
                   name: Zielakkustand
-                - entity: time.EV_1_PREFIX_abfahrtzeit
+                - entity: time.SYSTEM_NAME_EV_1_ID_departure_time
                   name: Tägliche Abfahrtzeit
           - type: conditional
             conditions:
@@ -483,17 +483,17 @@ views:
                 entity: select.SYSTEM_NAME_WALLBOX_assigned_vehicle
                 state: EV_2_SLUG
               - condition: state
-                entity: select.EV_2_PREFIX_lademodus
+                entity: select.SYSTEM_NAME_EV_2_ID_charging_mode_select
                 state: smart_charge
             card:
               type: entities
               title: Smart-Charge Einstellungen
               entities:
-                - entity: number.EV_2_PREFIX_fahrzeug_akkustand_manuell
+                - entity: number.SYSTEM_NAME_EV_2_ID_current_soc_number
                   name: Akkustand aktuell
-                - entity: number.EV_2_PREFIX_ziel_akkustand
+                - entity: number.SYSTEM_NAME_EV_2_ID_target_soc_number
                   name: Zielakkustand
-                - entity: time.EV_2_PREFIX_abfahrtzeit
+                - entity: time.SYSTEM_NAME_EV_2_ID_departure_time
                   name: Tägliche Abfahrtzeit
 
       - type: grid
