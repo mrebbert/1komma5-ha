@@ -54,6 +54,7 @@ from .helpers import (
     compose_all_in_prices,
     get_current_price,
     split_prices_by_date,
+    supports_charging_sessions,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -283,7 +284,7 @@ class OneKomma5LiveCoordinator(OneKomma5BaseCoordinator[LiveData]):
     @staticmethod
     def _session_evs(ev_chargers: list[EVCharger]) -> list[EVCharger]:
         """Return the vehicles whose gateway records charging sessions."""
-        return [ev for ev in ev_chargers if ev.ev_charging_sessions_supported() is True]
+        return [ev for ev in ev_chargers if supports_charging_sessions(ev)]
 
     async def _fetch_active_sessions(
         self, ev_chargers: list[EVCharger]

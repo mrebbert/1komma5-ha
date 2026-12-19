@@ -11,6 +11,22 @@ from collections.abc import Callable
 from typing import Any
 
 
+def supports_charging_sessions(ev: Any) -> bool:
+    """Return whether the vehicle's gateway records charging sessions.
+
+    The API flag decides when it is present. When the response omits it
+    (``None``), a ``SMARTCAR:`` gateway id stands in. Any other answer means
+    no support.
+    """
+    supported = ev.ev_charging_sessions_supported()
+    if supported is True:
+        return True
+    if supported is None:
+        gateway = ev.gateway_id()
+        return isinstance(gateway, str) and gateway.startswith("SMARTCAR:")
+    return False
+
+
 def sdk_version() -> str | None:
     """Return the installed ``onekommafive`` SDK version, or ``None``.
 
