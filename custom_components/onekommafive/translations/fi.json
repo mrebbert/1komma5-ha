@@ -254,6 +254,9 @@
       },
       "dynamic_pulse_compatible": {
         "name": "Dynamic Pulse -yhteensopiva"
+      },
+      "wallbox_plugged_in": {
+        "name": "Ajoneuvo kytketty"
       }
     },
     "sensor": {

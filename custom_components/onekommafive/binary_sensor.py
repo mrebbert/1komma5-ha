@@ -17,10 +17,12 @@ from homeassistant.components.binary_sensor.const import BinarySensorDeviceClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import slugify
 
 from . import OneKomma5ConfigEntry, OneKomma5Data
 from .entity import (
     ASSET_TYPES_BY_DEVICE_KEY,
+    OneKomma5Entity,
     OneKomma5OptimizationEntity,
     OneKomma5PriceEntity,
     OneKomma5SystemStatusEntity,
@@ -68,6 +70,7 @@ async def async_setup_entry(
         *_active_feature_entities(site),
         *_details_flag_entities(site),
         *_wallbox_connectivity_entities(site),
+        *_wallbox_plugged_in_entities(site),
     ]
     apply_stable_entity_ids(entities, BINARY_SENSOR_DOMAIN)
     async_add_entities(entities)
@@ -526,6 +529,86 @@ ASSET_CONNECTIVITY_SENSORS = (
     ("meter", "meter_connected"),
     ("wallbox", "wallbox_connected"),
 )
+
+
+def _wallbox_plugged_in_entities(site: _Site) -> list[BinarySensorEntity]:
+    """One cable-state sensor per wallbox, also on single-wallbox sites."""
+    data = site.data
+    wallbox_count = len(data.wallboxes)
+    multi = wallbox_count > 1
+    entities: list[BinarySensorEntity] = []
+    for index, wallbox in enumerate(data.wallboxes, start=1):
+        if not wallbox.id:
+            continue
+        slug = (
+            (slugify(wallbox.name or "") or f"wallbox_{index}") if multi else "wallbox"
+        )
+        entities.append(
+            OneKomma5WallboxPluggedInSensor(
+                data.live_coordinator,
+                site.system_id,
+                data.system_name,
+                wallbox.id,
+                device_info=attach_to_wallbox_sub_device(
+                    site.system_id, wallbox.id, wallbox_count
+                ),
+                object_id_suffix=f"{slug}_plugged_in",
+            )
+        )
+    return entities
+
+
+class OneKomma5WallboxPluggedInSensor(OneKomma5Entity, BinarySensorEntity):
+    """Whether a vehicle is plugged into one wallbox.
+
+    Reads ``Wallbox.plugged_in_state`` from the live data. ``PLUGGED_IN`` is
+    on; any other value is off. The API leaves the field out on some
+    firmwares; the sensor then reads unknown. The raw value rides along as an
+    attribute because the set of values is open.
+    """
+
+    _attr_device_class = BinarySensorDeviceClass.PLUG
+    _attr_translation_key = "wallbox_plugged_in"
+
+    def __init__(
+        self,
+        coordinator: Any,
+        system_id: str,
+        system_name: str,
+        wallbox_id: str,
+        *,
+        device_info: Any,
+        object_id_suffix: str,
+    ) -> None:
+        super().__init__(
+            coordinator,
+            system_id,
+            system_name,
+            f"wallbox_{wallbox_id}_plugged_in",
+            device_key=None,
+            object_id_suffix=object_id_suffix,
+        )
+        self._attr_device_info = device_info
+        self._wallbox_id = wallbox_id
+
+    def _state(self) -> str | None:
+        data = self.coordinator.data
+        if data is None:
+            return None
+        for wallbox in data.wallboxes:
+            if wallbox.id == self._wallbox_id:
+                return wallbox.plugged_in_state
+        return None
+
+    @property
+    def is_on(self) -> bool | None:
+        state = self._state()
+        return None if state is None else state == "PLUGGED_IN"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        state = self._state()
+        return None if state is None else {"plugged_in_state": state}
 
 
 class OneKomma5WallboxConnectivitySensor(

@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.1.90] - 2026-12-19
 
+### Added
+- **Vehicle plugged in** (binary sensor per wallbox, device class plug). On while the API reports `PLUGGED_IN` for the wallbox; the raw value is an attribute.
+
 ### Fixed
 - **The vehicle's own SoC and the session support flag were missing.** The vehicle list does not carry them. The integration now reads each vehicle's detail profile once at setup and then hourly. The charging-session sensors and the wallbox SoC sensor take their values from it.
 

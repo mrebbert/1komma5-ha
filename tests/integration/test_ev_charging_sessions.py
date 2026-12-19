@@ -527,3 +527,58 @@ async def test_service_rejects_unknown_vehicle_and_bad_month(
             blocking=True,
             return_response=True,
         )
+
+
+def _plug_entity(hass: HomeAssistant, wallbox_id: str = "wb1") -> str | None:
+    return er.async_get(hass).async_get_entity_id(
+        "binary_sensor", DOMAIN, f"sys-1_wallbox_{wallbox_id}_plugged_in"
+    )
+
+
+@pytest.mark.parametrize(
+    ("raw", "state"),
+    [
+        ("PLUGGED_IN", "on"),
+        ("UNPLUGGED", "off"),
+        ("SOMETHING_NEW", "off"),
+        (None, "unknown"),
+    ],
+)
+async def test_plugged_in_sensor_reads_the_wallbox_state(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup, raw, state
+) -> None:
+    wallbox = MagicMock(id="wb1", assigned_ev_id=None, plugged_in_state=raw)
+    wallbox.name = "Garage"
+    system = mock_system_factory(system_id="sys-1", wallboxes=[wallbox])
+    await setup_integration(system)
+
+    entity_id = _plug_entity(hass)
+    assert entity_id is not None
+    assert entity_id.endswith("_wallbox_plugged_in")
+    current = hass.states.get(entity_id)
+    assert current.state == state
+    assert current.attributes["device_class"] == "plug"
+    if raw is not None:
+        assert current.attributes["plugged_in_state"] == raw
+
+
+async def test_plugged_in_sensor_per_wallbox_uses_the_wallbox_name(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    boxes = []
+    for id_, name, raw in (
+        ("wb1", "Garage", "PLUGGED_IN"),
+        ("wb2", "Carport", "UNPLUGGED"),
+    ):
+        box = MagicMock(id=id_, assigned_ev_id=None, plugged_in_state=raw)
+        box.name = name
+        boxes.append(box)
+    system = mock_system_factory(system_id="sys-1", wallboxes=boxes)
+    await setup_integration(system)
+
+    garage = _plug_entity(hass, "wb1")
+    carport = _plug_entity(hass, "wb2")
+    assert garage is not None and garage.endswith("_garage_plugged_in")
+    assert carport is not None and carport.endswith("_carport_plugged_in")
+    assert hass.states.get(garage).state == "on"
+    assert hass.states.get(carport).state == "off"
