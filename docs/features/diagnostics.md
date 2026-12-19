@@ -44,6 +44,7 @@ The live summary of the diagnostics download lists each vehicle with the values 
 
 | Field | Meaning |
 |-------|---------|
+| `detail_profile_loaded` | Whether the vehicle's detail profile was fetched; the other values come from it, else from the vehicle list |
 | `ev_charging_sessions_supported` | The API flag: `true`, `false`, or `null` when the response omits it |
 | `session_sensors_enabled` | Whether the integration creates the session sensors for this vehicle |
 | `data_source` | Where the vehicle's SoC comes from, as the API reports it (for example `AUTOMATED`, `USER_INPUT`) |

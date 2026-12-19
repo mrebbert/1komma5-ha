@@ -291,6 +291,7 @@ async def test_diagnostics_lists_the_session_gating_fields_per_vehicle(
 
     [summary] = diag["coordinators"]["live"]["summary"]["evs"]
     assert summary == {
+        "detail_profile_loaded": False,
         "ev_charging_sessions_supported": None,
         "session_sensors_enabled": True,
         "data_source": "AUTOMATED",
@@ -299,3 +300,40 @@ async def test_diagnostics_lists_the_session_gating_fields_per_vehicle(
         "assigned_to_a_wallbox": True,
     }
     assert "secret-gateway-id" not in json.dumps(diag)
+
+
+async def test_diagnostics_reads_the_detail_profile_when_loaded(
+    hass: HomeAssistant, mock_system_factory
+) -> None:
+    from onekommafive.models import ChargingMode
+
+    def _ev(supported, gateway, soc):
+        ev = MagicMock()
+        ev.id.return_value = "ev-1"
+        ev.manufacturer.return_value = "Maker"
+        ev.model.return_value = "Model"
+        ev.charging_mode.return_value = ChargingMode.SOLAR_CHARGE
+        ev.target_soc.return_value = 80.0
+        ev.capacity_wh.return_value = 75000.0
+        ev.primary_schedule_departure_soc.return_value = 80.0
+        ev.primary_schedule_departure_time.return_value = "06:00"
+        ev.ev_charging_sessions_supported.return_value = supported
+        ev.gateway_id.return_value = gateway
+        ev.data_source.return_value = "AUTOMATED"
+        ev.latest_soc.return_value = soc
+        return ev
+
+    system = mock_system_factory(system_id="sys-1", ev_chargers=[_ev(None, None, None)])
+    system.get_ev_charger_by_id = AsyncMock(
+        return_value=_ev(True, "SMARTCAR:hidden-id", 33.0)
+    )
+    entry = await _setup(hass, system)
+
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+
+    [summary] = diag["coordinators"]["live"]["summary"]["evs"]
+    assert summary["detail_profile_loaded"] is True
+    assert summary["ev_charging_sessions_supported"] is True
+    assert summary["gateway_kind"] == "SMARTCAR"
+    assert summary["latest_soc"] == 33.0
+    assert "hidden-id" not in json.dumps(diag)

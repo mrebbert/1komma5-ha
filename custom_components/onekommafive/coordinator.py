@@ -61,6 +61,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # How long the per-vehicle monthly charging totals stay cached.
 MONTHLY_SUMMARIES_REFRESH = datetime.timedelta(hours=1)
+# How long the per-vehicle detail profiles (SoC, support flag) stay cached.
+EV_DETAILS_REFRESH = datetime.timedelta(hours=1)
 
 
 @dataclass
@@ -83,6 +85,13 @@ class LiveData:
     active_sessions: list[ActiveChargingSession] = field(default_factory=list)
     # Per-month charging totals keyed by vehicle id, refreshed hourly.
     monthly_summaries: dict[str, EvChargingHistory] = field(default_factory=dict)
+    # Single-vehicle profiles keyed by vehicle id. Only these carry the live
+    # SoC and the authoritative session-support flag; the list does not.
+    ev_details: dict[str, EVCharger] = field(default_factory=dict)
+
+    def ev_detail(self, ev: EVCharger) -> EVCharger:
+        """Return the detail profile of ``ev``, or ``ev`` itself without one."""
+        return self.ev_details.get(ev.id(), ev)
 
 
 @dataclass
@@ -280,17 +289,60 @@ class OneKomma5LiveCoordinator(OneKomma5BaseCoordinator[LiveData]):
         # keep the last result when a refresh fails.
         self._monthly_summaries: dict[str, EvChargingHistory] = {}
         self._monthly_summaries_at: datetime.datetime | None = None
+        # Detail profiles: fetched when a vehicle first shows up, then hourly.
+        self._ev_details: dict[str, EVCharger] = {}
+        self._ev_details_at: datetime.datetime | None = None
+        self._ev_details_tried: set[str] = set()
+
+    async def _fetch_ev_details(
+        self, ev_chargers: list[EVCharger]
+    ) -> dict[str, EVCharger]:
+        """Return the single-vehicle profiles, refreshed at most hourly.
+
+        A vehicle seen for the first time is fetched at once. A failed fetch
+        keeps the previous profile; without one the list entry stands in.
+        """
+        now = datetime.datetime.now(datetime.UTC)
+        new_ids = {ev.id() for ev in ev_chargers} - self._ev_details_tried
+        stale = (
+            self._ev_details_at is None
+            or now - self._ev_details_at >= EV_DETAILS_REFRESH
+        )
+        if not (stale or new_ids):
+            return self._ev_details
+        details: dict[str, EVCharger] = {}
+        for ev in ev_chargers:
+            try:
+                details[ev.id()] = await self._system.get_ev_charger_by_id(ev.id())
+            except Exception as err:
+                _LOGGER.debug("EV detail fetch failed: %s", err)
+                if ev.id() in self._ev_details:
+                    details[ev.id()] = self._ev_details[ev.id()]
+            self._ev_details_tried.add(ev.id())
+        self._ev_details = details
+        self._ev_details_at = now
+        return details
 
     @staticmethod
-    def _session_evs(ev_chargers: list[EVCharger]) -> list[EVCharger]:
-        """Return the vehicles whose gateway records charging sessions."""
-        return [ev for ev in ev_chargers if supports_charging_sessions(ev)]
+    def _session_evs(
+        ev_chargers: list[EVCharger], details: dict[str, EVCharger]
+    ) -> list[EVCharger]:
+        """Return the vehicles whose gateway records charging sessions.
+
+        The detail profile decides when there is one; the list entry has no
+        authoritative flag.
+        """
+        return [
+            ev
+            for ev in ev_chargers
+            if supports_charging_sessions(details.get(ev.id(), ev))
+        ]
 
     async def _fetch_active_sessions(
-        self, ev_chargers: list[EVCharger]
+        self, ev_chargers: list[EVCharger], details: dict[str, EVCharger]
     ) -> list[ActiveChargingSession]:
         """Return the running sessions, or an empty list on any failure."""
-        if not self._session_evs(ev_chargers):
+        if not self._session_evs(ev_chargers, details):
             return []
         try:
             return list(await self._system.get_active_ev_charging_sessions() or [])
@@ -299,10 +351,10 @@ class OneKomma5LiveCoordinator(OneKomma5BaseCoordinator[LiveData]):
             return []
 
     async def _fetch_monthly_summaries(
-        self, ev_chargers: list[EVCharger]
+        self, ev_chargers: list[EVCharger], details: dict[str, EVCharger]
     ) -> dict[str, EvChargingHistory]:
         """Return the per-vehicle monthly totals, refreshed at most hourly."""
-        evs = self._session_evs(ev_chargers)
+        evs = self._session_evs(ev_chargers, details)
         if not evs:
             return {}
         now = datetime.datetime.now(datetime.UTC)
@@ -358,14 +410,18 @@ class OneKomma5LiveCoordinator(OneKomma5BaseCoordinator[LiveData]):
         except Exception as err:
             _LOGGER.debug("Wallbox inventory fetch failed: %s", err)
             wallboxes = []
+        ev_details = await self._fetch_ev_details(ev_chargers)
         return LiveData(
             live_overview=live_overview,
             ev_chargers=ev_chargers,
             ems_settings=ems_settings,
             wallboxes=wallboxes,
             charging_modes=await self._fetch_charging_modes(),
-            active_sessions=await self._fetch_active_sessions(ev_chargers),
-            monthly_summaries=await self._fetch_monthly_summaries(ev_chargers),
+            active_sessions=await self._fetch_active_sessions(ev_chargers, ev_details),
+            monthly_summaries=await self._fetch_monthly_summaries(
+                ev_chargers, ev_details
+            ),
+            ev_details=ev_details,
         )
 
     async def _on_data(self, data: LiveData) -> None:

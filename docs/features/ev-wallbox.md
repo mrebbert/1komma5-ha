@@ -16,13 +16,13 @@ One set of entities per **vehicle profile** registered in the 1KOMMA5° app.
 
 ## Charging sessions (since v0.1.88)
 
-Vehicles whose gateway records charging sessions (SMARTCAR, for example Tesla accounts) get a second set of sensors. The integration creates them at setup for vehicles whose API response sets `evChargingSessionsSupported`. When the response omits the flag, a gateway id that starts with `SMARTCAR:` counts as support; any other vehicle gets none. If the flag appears later, reload the integration. The diagnostics download shows, per vehicle, the values that decide this (see [Diagnostics](diagnostics.md#vehicle-details-in-the-diagnostics-download)).
+Vehicles whose gateway records charging sessions (SMARTCAR, for example Tesla accounts) get a second set of sensors. The integration creates them at setup for vehicles whose detail profile sets `evChargingSessionsSupported`. It reads that profile once per vehicle and then hourly, because the vehicle list carries neither the flag nor the live SoC. When the profile omits the flag, a gateway id that starts with `SMARTCAR:` counts as support; any other vehicle gets none. If the flag appears later, reload the integration. The diagnostics download shows, per vehicle, the values that decide this (see [Diagnostics](diagnostics.md#vehicle-details-in-the-diagnostics-download)).
 
 | Entity | Type | Description |
 |--------|------|-------------|
 | Charging power | Sensor (kW) | Power of the running session |
 | Session energy | Sensor (kWh) | Energy delivered so far in the running session |
-| Vehicle battery level | Sensor (%) | The vehicle's own SoC from its gateway, else the session's reading |
+| Vehicle battery level | Sensor (%) | The SoC of the running session; without a session, the last SoC the vehicle's gateway reported (refreshed hourly) |
 | Plug state, Charging state, Power source | Sensor (text) | Raw values from the 1KOMMA5° API; they can carry values this documentation does not list |
 | Estimated reach time | Sensor (timestamp) | When the backend expects to reach the planned SoC |
 | Energy charged (month) | Sensor (kWh) | Total of the current month, resets monthly |
@@ -33,7 +33,7 @@ Vehicles whose gateway records charging sessions (SMARTCAR, for example Tesla ac
 - The cost sensor takes its currency from the API (`cost_currency`) and stays `unknown` while the API sends none.
 - For a single month with per-session detail, use the service [`get_charging_sessions_for_month`](../services.md#onekommafiveget_charging_sessions_for_month).
 
-The per-wallbox *Vehicle state of charge* sensor uses the same vehicle SoC as a fallback when the wallbox card carries none.
+The per-wallbox *Vehicle state of charge* sensor falls back on the vehicle assigned to the wallbox when the wallbox card carries none: first the SoC of its running session, then the last SoC its gateway reported.
 
 ## Controls
 

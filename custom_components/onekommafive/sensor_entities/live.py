@@ -136,9 +136,11 @@ class OneKomma5EVSessionSensor(OneKomma5EVEntity, SensorEntity):
     def native_value(self) -> Any:
         """Return the value for the running session."""
         ev = self._get_ev()
-        if ev is None:
+        if ev is None or self.coordinator.data is None:
             return None
-        return self.entity_description.value_fn(self._active_session(), ev)
+        return self.entity_description.value_fn(
+            self._active_session(), self.coordinator.data.ev_detail(ev)
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -360,9 +362,9 @@ class OneKomma5WallboxVehicleSocSensor(OneKomma5Entity, SensorEntity):
     Reads ``currentSoc`` (decimal 0-1) from the wallbox's per-device card in
     ``LiveOverview.ev_chargers`` and reports percent. The backend fills it
     only for wallboxes that read the vehicle's SoC themselves. Where the card
-    carries ``null``, the sensor falls back on the live SoC the vehicle's own
-    gateway reports (``EVCharger.latest_soc``, for example SMARTCAR) for the
-    vehicle assigned to this wallbox. It differs from the manual
+    carries ``null``, the sensor falls back on the vehicle assigned to this
+    wallbox: the SoC of its running charging session, else the last SoC its
+    gateway reported (``EVCharger.latest_soc``, for example SMARTCAR). It differs from the manual
     "Fahrzeug-Akkustand" number, which holds the value the user entered for
     charge planning.
     """
@@ -410,6 +412,9 @@ class OneKomma5WallboxVehicleSocSensor(OneKomma5Entity, SensorEntity):
         assigned = None if wallbox is None else wallbox.assigned_ev_id
         if assigned is None:
             return None
-        ev = next((e for e in data.ev_chargers if e.id() == assigned), None)
-        soc = None if ev is None else ev.latest_soc()
+        session = next((s for s in data.active_sessions if s.ev_id == assigned), None)
+        soc = None if session is None else session.current_soc
+        if soc is None:
+            ev = next((e for e in data.ev_chargers if e.id() == assigned), None)
+            soc = None if ev is None else data.ev_detail(ev).latest_soc()
         return None if soc is None else round(soc, 1)

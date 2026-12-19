@@ -436,9 +436,9 @@ def _ev_entities(site: _Site) -> list[SensorEntity]:
 def _ev_session_entities(site: _Site) -> list[SensorEntity]:
     """Session and monthly sensors for vehicles whose gateway records sessions.
 
-    Created at setup only for vehicles whose gateway records sessions (the API
-    flag, or a SMARTCAR gateway id when the flag is missing); other vehicles get
-    none, so no sensor sits unknown forever.
+    Created at setup only for vehicles whose gateway records sessions (the flag
+    of the vehicle's detail profile, or a SMARTCAR gateway id when the flag is
+    missing); other vehicles get none, so no sensor sits unknown forever.
     """
     data = site.data
     live = data.live_coordinator
@@ -446,7 +446,7 @@ def _ev_session_entities(site: _Site) -> list[SensorEntity]:
         return []
     entities: list[SensorEntity] = []
     for ev in live.data.ev_chargers:
-        if not supports_charging_sessions(ev):
+        if not supports_charging_sessions(live.data.ev_detail(ev)):
             continue
         entities.extend(
             OneKomma5EVSessionSensor(

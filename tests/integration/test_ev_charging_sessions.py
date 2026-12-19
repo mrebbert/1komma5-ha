@@ -94,10 +94,13 @@ async def _setup(
     ev: MagicMock,
     *,
     sessions: list[MagicMock] | None = None,
+    detail: MagicMock | None = None,
     **factory: Any,
 ) -> MagicMock:
     system = mock_system_factory(system_id="sys-1", ev_chargers=[ev], **factory)
     system.get_active_ev_charging_sessions = AsyncMock(return_value=sessions or [])
+    if detail is not None:
+        system.get_ev_charger_by_id = AsyncMock(return_value=detail)
     await setup_integration(system)
     return system
 
@@ -187,23 +190,76 @@ async def test_flag_false_wins_over_the_gateway(
     assert _entity(hass, "ev_session_power") is None
 
 
-async def test_vehicle_soc_prefers_gateway_over_session(
+async def test_vehicle_soc_prefers_the_running_session(
     hass: HomeAssistant, mock_system_factory, setup_integration: Setup
 ) -> None:
     await _setup(mock_system_factory, setup_integration, _ev(), sessions=[_session()])
+    assert _state(hass, "ev_vehicle_soc").state == "55.0"
+
+
+async def test_vehicle_soc_uses_the_last_gateway_value_without_a_session(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    await _setup(mock_system_factory, setup_integration, _ev(latest_soc=77.0))
     assert _state(hass, "ev_vehicle_soc").state == "77.0"
 
 
-async def test_vehicle_soc_falls_back_on_session(
+async def test_detail_profile_decides_the_gating_and_the_soc(
     hass: HomeAssistant, mock_system_factory, setup_integration: Setup
 ) -> None:
-    await _setup(
-        mock_system_factory,
-        setup_integration,
-        _ev(latest_soc=None),
-        sessions=[_session()],
-    )
-    assert _state(hass, "ev_vehicle_soc").state == "55.0"
+    """The list entry has no flag and no SoC; the detail profile carries both."""
+    listed = _ev(supported=None, latest_soc=None)
+    listed.ev_charging_sessions_supported.return_value = None
+    listed.gateway_id.return_value = None
+    detail = _ev(supported=True, latest_soc=48.0)
+    system = await _setup(mock_system_factory, setup_integration, listed, detail=detail)
+
+    system.get_ev_charger_by_id.assert_awaited_once_with("ev-1")
+    assert _state(hass, "ev_vehicle_soc").state == "48.0"
+
+
+async def test_detail_flag_false_beats_the_list_entry(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    listed = _ev(supported=True)
+    detail = _ev(supported=False)
+    await _setup(mock_system_factory, setup_integration, listed, detail=detail)
+
+    assert _entity(hass, "ev_session_power") is None
+
+
+async def test_failed_detail_call_falls_back_on_the_list_entry(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    system = await _setup(mock_system_factory, setup_integration, _ev())
+    system.get_ev_charger_by_id = AsyncMock(side_effect=RuntimeError("boom"))
+    coordinator = hass.config_entries.async_entries(DOMAIN)[
+        0
+    ].runtime_data.live_coordinator
+    coordinator._ev_details_at = None
+    await coordinator.async_refresh()
+
+    assert coordinator.last_update_success
+    assert _state(hass, "ev_vehicle_soc").state == "77.0"
+
+
+async def test_detail_profiles_refresh_hourly_and_keep_the_last_on_error(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    detail = _ev(latest_soc=40.0)
+    system = await _setup(mock_system_factory, setup_integration, _ev(), detail=detail)
+    coordinator = hass.config_entries.async_entries(DOMAIN)[
+        0
+    ].runtime_data.live_coordinator
+
+    await coordinator.async_refresh()
+    assert system.get_ev_charger_by_id.await_count == 1  # cached within the hour
+
+    coordinator._ev_details_at -= datetime.timedelta(hours=2)
+    system.get_ev_charger_by_id.side_effect = RuntimeError("boom")
+    await coordinator.async_refresh()
+    assert system.get_ev_charger_by_id.await_count == 2
+    assert coordinator.data.ev_details["ev-1"] is detail
 
 
 async def test_monthly_sensors_read_the_current_month(
@@ -337,6 +393,29 @@ async def test_wallbox_soc_falls_back_on_the_vehicle_gateway(
     await setup_integration(system)
 
     assert hass.states.get(_wallbox_entity(hass)).state == "64.2"
+
+
+async def test_wallbox_soc_uses_the_running_session_before_the_last_reading(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    system = _wallbox_site(mock_system_factory, _ev(latest_soc=64.0), None)
+    system.get_active_ev_charging_sessions = AsyncMock(
+        return_value=[_session(current_soc=71.0)]
+    )
+    await setup_integration(system)
+
+    assert hass.states.get(_wallbox_entity(hass)).state == "71.0"
+
+
+async def test_wallbox_soc_reads_the_detail_profile(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    system = _wallbox_site(mock_system_factory, _ev(latest_soc=None), None)
+    system.get_active_ev_charging_sessions = AsyncMock(return_value=[])
+    system.get_ev_charger_by_id = AsyncMock(return_value=_ev(latest_soc=52.3))
+    await setup_integration(system)
+
+    assert hass.states.get(_wallbox_entity(hass)).state == "52.3"
 
 
 async def test_wallbox_soc_prefers_the_card(
