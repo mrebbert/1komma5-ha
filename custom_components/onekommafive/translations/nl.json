@@ -179,6 +179,24 @@
           "description": "Bij meerdere 1KOMMA5°-systemen: kies het doelsysteem."
         }
       }
+    },
+    "get_charging_sessions_for_month": {
+      "name": "Laadsessies van een maand ophalen",
+      "description": "Haalt de afgeronde laadsessies van een voertuig voor één maand op, met energie, kosten en de verdeling over pv, net en batterij. De lijst blijft leeg als het voertuig geen sessies registreert.",
+      "fields": {
+        "ev_id": {
+          "name": "Voertuig-ID",
+          "description": "Het ID van het voertuig uit het 1KOMMA5°-profiel."
+        },
+        "month": {
+          "name": "Maand",
+          "description": "De maand als JJJJ-MM, bijvoorbeeld 2026-12."
+        },
+        "config_entry_id": {
+          "name": "Integratie",
+          "description": "Bij meerdere 1KOMMA5°-systemen: kies het doelsysteem."
+        }
+      }
     }
   },
   "entity": {
@@ -508,6 +526,33 @@
       },
       "ev_scheduled_departure_soc": {
         "name": "Geplande vertrek-SoC"
+      },
+      "ev_session_power": {
+        "name": "Laadvermogen"
+      },
+      "ev_session_energy": {
+        "name": "Energie van de sessie"
+      },
+      "ev_vehicle_soc": {
+        "name": "Accuniveau voertuig"
+      },
+      "ev_session_plug_state": {
+        "name": "Status stekker"
+      },
+      "ev_session_charging_state": {
+        "name": "Laadstatus"
+      },
+      "ev_session_power_source": {
+        "name": "Stroombron"
+      },
+      "ev_session_estimated_reach": {
+        "name": "Verwacht doel bereikt om"
+      },
+      "ev_monthly_energy": {
+        "name": "Geladen energie (maand)"
+      },
+      "ev_monthly_cost": {
+        "name": "Laadkosten (maand)"
       }
     },
     "switch": {

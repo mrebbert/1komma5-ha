@@ -7,8 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.1.88] - 2026-12-19
 
+### Added
+- **Charging-session sensors per vehicle** for vehicles whose gateway records sessions (SMARTCAR, for example Tesla accounts): charging power, session energy, vehicle battery level, plug state, charging state, power source and estimated reach time. Vehicles on GridX get none.
+- **Monthly charging totals per vehicle:** energy charged and charging cost for the current month. The cost sensor uses the currency the 1KOMMA5° API reports.
+- **Service `onekommafive.get_charging_sessions_for_month`.** Returns a vehicle's completed sessions for one month with energy, cost, the split by PV, grid and battery, and data-quality notes.
+
 ### Changed
-- **Requires `onekommafive` 1.7.0 or newer** (was 1.6.2). The new library version reads the active features and the price guarantee from the routes the 1KOMMA5° app uses. Home Assistant installs it on the next restart.
+- **Vehicle state of charge per wallbox** falls back on the vehicle's own SoC from its gateway when the wallbox reports none. Accounts with an Enphase wallbox and a Tesla (issue #91) get a value this way.
+- **Requires `onekommafive` 1.8.1 or newer** (was 1.6.2). The library now reads the active features and the price guarantee from the routes the 1KOMMA5° app uses, and it covers the charging sessions. Home Assistant installs it on the next restart.
 - **Example dashboard.** The vehicle block in `dashboard/dashboard-showcase.yaml` used outdated entity names, so the Smart-Charge settings never showed. It now uses the current names and the placeholders `EV_1_ID`, `EV_2_ID`, and so on.
 
 ## [0.1.87] - 2026-12-16

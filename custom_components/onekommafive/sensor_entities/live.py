@@ -32,7 +32,9 @@ from ..entity import (
     SystemEntityBase,
 )
 from ..sensor_descriptions import (
+    OneKomma5EVMonthlySensorDescription,
     OneKomma5EVSensorDescription,
+    OneKomma5EVSessionSensorDescription,
     OneKomma5OptimizationSensorDescription,
     OneKomma5SensorDescription,
     OneKomma5WeatherSensorDescription,
@@ -92,6 +94,120 @@ class OneKomma5EVSensor(OneKomma5EVEntity, SensorEntity):
         if ev is None:
             return None
         return self.entity_description.value_fn(ev)
+
+
+class OneKomma5EVSessionSensor(OneKomma5EVEntity, SensorEntity):
+    """Sensor over the running charging session of one vehicle.
+
+    Reads the session from ``LiveData.active_sessions`` by vehicle id. Without
+    a running session the value is ``None`` (unknown), not zero. The session id
+    rides along as an attribute.
+    """
+
+    entity_description: OneKomma5EVSessionSensorDescription
+
+    def __init__(
+        self,
+        coordinator: OneKomma5LiveCoordinator,
+        system_id: str,
+        system_name: str,
+        ev: EVCharger,
+        description: OneKomma5EVSessionSensorDescription,
+        data: OneKomma5Data,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, system_id, system_name, ev, description.key, data)
+        self.entity_description = description
+
+    def _active_session(self) -> Any | None:
+        """Return this vehicle's running session, if any."""
+        if self.coordinator.data is None:
+            return None
+        return next(
+            (
+                s
+                for s in self.coordinator.data.active_sessions
+                if s.ev_id == self._ev_id
+            ),
+            None,
+        )
+
+    @property
+    def native_value(self) -> Any:
+        """Return the value for the running session."""
+        ev = self._get_ev()
+        if ev is None:
+            return None
+        return self.entity_description.value_fn(self._active_session(), ev)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the backend session id while a session runs."""
+        session = self._active_session()
+        return None if session is None else {"session_id": session.session_id}
+
+
+class OneKomma5EVMonthlySensor(OneKomma5EVEntity, SensorEntity):
+    """Charging total of one vehicle for the current month.
+
+    The total resets with each month (``last_reset`` is the month's start).
+    The cost sensor takes its unit from the backend's ``cost_currency`` and
+    stays unknown while that is missing.
+    """
+
+    entity_description: OneKomma5EVMonthlySensorDescription
+
+    def __init__(
+        self,
+        coordinator: OneKomma5LiveCoordinator,
+        system_id: str,
+        system_name: str,
+        ev: EVCharger,
+        description: OneKomma5EVMonthlySensorDescription,
+        data: OneKomma5Data,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, system_id, system_name, ev, description.key, data)
+        self.entity_description = description
+
+    def _current_summary(self) -> Any | None:
+        """Return the summary of the current month, if the backend has one."""
+        if self.coordinator.data is None:
+            return None
+        history = self.coordinator.data.monthly_summaries.get(self._ev_id)
+        if history is None:
+            return None
+        current = dt_util.now().strftime("%Y-%m")
+        return next(
+            (m for m in history.monthly_summaries if (m.month or "")[:7] == current),
+            None,
+        )
+
+    @property
+    def native_value(self) -> Any:
+        """Return the month's total."""
+        summary = self._current_summary()
+        if summary is None:
+            return None
+        if self.entity_description.uses_cost_currency and not summary.cost_currency:
+            return None
+        return self.entity_description.value_fn(summary)
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        """Return the energy unit, or the backend's currency for cost."""
+        if not self.entity_description.uses_cost_currency:
+            return self.entity_description.native_unit_of_measurement
+        summary = self._current_summary()
+        return None if summary is None else summary.cost_currency
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """Return the start of the month the total belongs to."""
+        summary = self._current_summary()
+        if summary is None or not summary.month:
+            return None
+        return dt_util.parse_datetime(summary.month)
 
 
 class OneKomma5OptimizationSensor(
@@ -243,10 +359,12 @@ class OneKomma5WallboxVehicleSocSensor(OneKomma5Entity, SensorEntity):
 
     Reads ``currentSoc`` (decimal 0-1) from the wallbox's per-device card in
     ``LiveOverview.ev_chargers`` and reports percent. The backend fills it
-    only for wallboxes that read the vehicle's SoC themselves; everywhere
-    else the card carries ``null`` and the sensor stays unknown. It differs
-    from the manual "Fahrzeug-Akkustand" number, which holds the value the
-    user entered for charge planning.
+    only for wallboxes that read the vehicle's SoC themselves. Where the card
+    carries ``null``, the sensor falls back on the live SoC the vehicle's own
+    gateway reports (``EVCharger.latest_soc``, for example SMARTCAR) for the
+    vehicle assigned to this wallbox. It differs from the manual
+    "Fahrzeug-Akkustand" number, which holds the value the user entered for
+    charge planning.
     """
 
     _attr_device_class = SensorDeviceClass.BATTERY
@@ -282,7 +400,16 @@ class OneKomma5WallboxVehicleSocSensor(OneKomma5Entity, SensorEntity):
         if data is None:
             return None
         for card in data.live_overview.ev_chargers or []:
-            if card.appliance_id == self._wallbox_id:
-                soc = card.current_soc
-                return None if soc is None else round(soc * 100, 1)
-        return None
+            if card.appliance_id == self._wallbox_id and card.current_soc is not None:
+                return round(card.current_soc * 100, 1)
+        return self._vehicle_gateway_soc(data)
+
+    def _vehicle_gateway_soc(self, data: Any) -> float | None:
+        """Return the gateway SoC of the vehicle assigned to this wallbox."""
+        wallbox = next((w for w in data.wallboxes if w.id == self._wallbox_id), None)
+        assigned = None if wallbox is None else wallbox.assigned_ev_id
+        if assigned is None:
+            return None
+        ev = next((e for e in data.ev_chargers if e.id() == assigned), None)
+        soc = None if ev is None else ev.latest_soc()
+        return None if soc is None else round(soc, 1)

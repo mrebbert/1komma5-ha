@@ -81,7 +81,7 @@ Full install, config-options and re-authentication / reconfigure flows: [Install
 
 ## Services & bus events
 
-The integration registers four HA services (`get_cheapest_window`, `refresh_now`, `get_heartbeat_metrics`, `assign_ev_to_wallbox`) and three automation bus events (`onekommafive_notification`, `_optimization_decision`, `_negative_price_started/_ended`).
+The integration registers five HA services (`get_cheapest_window`, `refresh_now`, `get_heartbeat_metrics`, `assign_ev_to_wallbox`, `get_charging_sessions_for_month`) and three automation bus events (`onekommafive_notification`, `_optimization_decision`, `_negative_price_started/_ended`).
 
 Full field tables and example automations: [Services & bus events](https://mrebbert.github.io/1komma5-ha/services/).
 

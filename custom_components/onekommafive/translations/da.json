@@ -179,6 +179,24 @@
           "description": "Hvis flere 1KOMMA5°-systemer er konfigureret: vælg målsystemet."
         }
       }
+    },
+    "get_charging_sessions_for_month": {
+      "name": "Hent ladesessioner for en måned",
+      "description": "Henter et køretøjs afsluttede ladesessioner for en måned med energi, omkostninger og fordeling på PV, net og batteri. Listen er tom, hvis køretøjet ikke registrerer sessioner.",
+      "fields": {
+        "ev_id": {
+          "name": "Køretøjs-ID",
+          "description": "ID'et på køretøjet fra 1KOMMA5°-profilen."
+        },
+        "month": {
+          "name": "Måned",
+          "description": "Måneden som ÅÅÅÅ-MM, for eksempel 2026-12."
+        },
+        "config_entry_id": {
+          "name": "Integration",
+          "description": "Hvis flere 1KOMMA5°-systemer er konfigureret: vælg målsystemet."
+        }
+      }
     }
   },
   "entity": {
@@ -508,6 +526,33 @@
       },
       "ev_scheduled_departure_soc": {
         "name": "Planlagt afgangs-SoC"
+      },
+      "ev_session_power": {
+        "name": "Ladeeffekt"
+      },
+      "ev_session_energy": {
+        "name": "Sessionens energi"
+      },
+      "ev_vehicle_soc": {
+        "name": "Køretøjets batteriniveau"
+      },
+      "ev_session_plug_state": {
+        "name": "Stikstatus"
+      },
+      "ev_session_charging_state": {
+        "name": "Ladestatus"
+      },
+      "ev_session_power_source": {
+        "name": "Strømkilde"
+      },
+      "ev_session_estimated_reach": {
+        "name": "Forventet nået kl."
+      },
+      "ev_monthly_energy": {
+        "name": "Opladet energi (måned)"
+      },
+      "ev_monthly_cost": {
+        "name": "Opladningsomkostninger (måned)"
       }
     },
     "switch": {

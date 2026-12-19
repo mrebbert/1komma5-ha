@@ -1,6 +1,6 @@
 ---
 title: Services & bus events
-description: HA services (get_cheapest_window, refresh_now, get_heartbeat_metrics, assign_ev_to_wallbox) and the three automation bus events exposed by the 1KOMMA5° integration.
+description: HA services (get_cheapest_window, refresh_now, get_heartbeat_metrics, assign_ev_to_wallbox, get_charging_sessions_for_month) and the three automation bus events exposed by the 1KOMMA5° integration.
 ---
 
 # Services & bus events
@@ -109,6 +109,18 @@ previous_ev_id: "ev-uuid-a"   # null when the wallbox had no assignment
 ```
 
 `previous_ev_id` is captured from the local system-status cache before the write, so an automation can log the swap. Unknown ids raise a clear `HomeAssistantError`. **No detach path**: `ev_id` is required — the 1KOMMA5° model is 1:1 exclusive, and setting one vehicle releases the previously bound one automatically in the same call.
+
+## `onekommafive.get_charging_sessions_for_month`
+
+Completed charging sessions of one vehicle in one calendar month, with energy, cost and the split by PV, grid and battery. Available since **v0.1.88**; wraps `EVCharger.get_charging_sessions_for_month`. On demand only, no polling.
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `ev_id` | yes | UUID of the vehicle profile |
+| `month` | yes | Month as `YYYY-MM`, for example `2026-12` |
+| `config_entry_id` | no | Only required with multiple systems configured |
+
+**Response:** `ev_id`, `ev_display_name`, `month`, `total_energy_delivered_wh`, `total_cost`, `cost_currency` and `sessions`. Each session carries `session_id`, `status`, `started_at`, `ended_at`, `energy_delivered_wh`, `total_cost`, `cost_currency`, `energy_from_pv_wh`, `energy_from_grid_wh`, `energy_from_battery_wh`, the average prices per kWh, start and end SoC, and `data_quality_issues` (a list of strings from the API; the set is open). Energy is in Wh, costs in the currency named by `cost_currency`. The list stays empty for vehicles whose gateway records no sessions.
 
 # Bus events
 

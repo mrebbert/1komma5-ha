@@ -34,7 +34,9 @@ from .sensor_descriptions import (
     BATTERY_SPLIT_DESCRIPTORS,
     CONSUMER_COST_SPECS,
     ENERGY_SENSOR_KEYS,
+    EV_MONTHLY_SENSORS,
     EV_SENSORS,
+    EV_SESSION_SENSORS,
     LIVE_SENSORS,
     OPTIMIZATION_SENSORS,
     PRICE_SENSORS,
@@ -57,7 +59,9 @@ from .sensor_entities import (
     OneKomma5EnergySensor,
     OneKomma5Enwg14aGridFeeCurrentSensor,
     OneKomma5Enwg14aModuleSensor,
+    OneKomma5EVMonthlySensor,
     OneKomma5EVSensor,
+    OneKomma5EVSessionSensor,
     OneKomma5FeedInRevenueSensor,
     OneKomma5GridFeeReductionSensor,
     OneKomma5LiveSensor,
@@ -147,6 +151,7 @@ async def async_setup_entry(
         *_grid_fee_entities(site),
         *_optimization_and_weather_entities(site),
         *_ev_entities(site),
+        *_ev_session_entities(site),
         *_account_entities(site),
         *_diagnostic_entities(site),
         *_system_info_entities(site),
@@ -425,6 +430,35 @@ def _ev_entities(site: _Site) -> list[SensorEntity]:
         for ev in live.data.ev_chargers
         for desc in EV_SENSORS
     ]
+
+
+def _ev_session_entities(site: _Site) -> list[SensorEntity]:
+    """Session and monthly sensors for vehicles whose gateway records sessions.
+
+    Created at setup only for vehicles that report ``ev_charging_sessions_supported``
+    (SMARTCAR); GridX vehicles get none, so no sensor sits unknown forever.
+    """
+    data = site.data
+    live = data.live_coordinator
+    if not live.data:
+        return []
+    entities: list[SensorEntity] = []
+    for ev in live.data.ev_chargers:
+        if ev.ev_charging_sessions_supported() is not True:
+            continue
+        entities.extend(
+            OneKomma5EVSessionSensor(
+                live, site.system_id, site.system_name, ev, desc, data
+            )
+            for desc in EV_SESSION_SENSORS
+        )
+        entities.extend(
+            OneKomma5EVMonthlySensor(
+                live, site.system_id, site.system_name, ev, desc, data
+            )
+            for desc in EV_MONTHLY_SENSORS
+        )
+    return entities
 
 
 def _account_entities(site: _Site) -> list[SensorEntity]:

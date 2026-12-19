@@ -179,6 +179,24 @@
           "description": "When multiple 1KOMMA5° systems are configured: select the target system."
         }
       }
+    },
+    "get_charging_sessions_for_month": {
+      "name": "Get charging sessions for a month",
+      "description": "Returns a vehicle's completed charging sessions for one month, with energy, cost and the split by PV, grid and battery. The list stays empty when the vehicle records no sessions.",
+      "fields": {
+        "ev_id": {
+          "name": "Vehicle ID",
+          "description": "The ID of the vehicle from the 1KOMMA5° profile."
+        },
+        "month": {
+          "name": "Month",
+          "description": "The month as YYYY-MM, for example 2026-12."
+        },
+        "config_entry_id": {
+          "name": "Integration",
+          "description": "When multiple 1KOMMA5° systems are configured: select the target system."
+        }
+      }
     }
   },
   "entity": {
@@ -508,6 +526,33 @@
       },
       "ev_scheduled_departure_soc": {
         "name": "Scheduled departure SoC"
+      },
+      "ev_session_power": {
+        "name": "Charging power"
+      },
+      "ev_session_energy": {
+        "name": "Session energy"
+      },
+      "ev_vehicle_soc": {
+        "name": "Vehicle battery level"
+      },
+      "ev_session_plug_state": {
+        "name": "Plug state"
+      },
+      "ev_session_charging_state": {
+        "name": "Charging state"
+      },
+      "ev_session_power_source": {
+        "name": "Power source"
+      },
+      "ev_session_estimated_reach": {
+        "name": "Estimated reach time"
+      },
+      "ev_monthly_energy": {
+        "name": "Energy charged (month)"
+      },
+      "ev_monthly_cost": {
+        "name": "Charging cost (month)"
       }
     },
     "switch": {

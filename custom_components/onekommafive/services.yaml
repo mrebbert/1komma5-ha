@@ -104,3 +104,20 @@ assign_ev_to_wallbox:
       selector:
         config_entry:
           integration: onekommafive
+
+get_charging_sessions_for_month:
+  fields:
+    ev_id:
+      required: true
+      example: "e7d3f412-abcd-4321-8765-fedcba098765"
+      selector:
+        text:
+    month:
+      required: true
+      example: "2026-12"
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: onekommafive

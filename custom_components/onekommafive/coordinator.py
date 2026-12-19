@@ -16,10 +16,12 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from onekommafive.errors import ApiError
 from onekommafive.ev_charger import EVCharger
 from onekommafive.models import (
+    ActiveChargingSession,
     Asset,
     ChargingMode,
     EmsSettings,
     EnergyData,
+    EvChargingHistory,
     HeartbeatPrices,
     LiveOverview,
     MarketPrices,
@@ -56,6 +58,9 @@ from .helpers import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# How long the per-vehicle monthly charging totals stay cached.
+MONTHLY_SUMMARIES_REFRESH = datetime.timedelta(hours=1)
+
 
 @dataclass
 class LiveData:
@@ -72,6 +77,11 @@ class LiveData:
     # only). Empty until the first successful fetch; the select then falls
     # back to the default modes.
     charging_modes: list[ChargingMode] = field(default_factory=list)
+    # Running charging sessions of the vehicles whose gateway records
+    # sessions (SMARTCAR); empty when none charges or none is supported.
+    active_sessions: list[ActiveChargingSession] = field(default_factory=list)
+    # Per-month charging totals keyed by vehicle id, refreshed hourly.
+    monthly_summaries: dict[str, EvChargingHistory] = field(default_factory=dict)
 
 
 @dataclass
@@ -265,6 +275,53 @@ class OneKomma5LiveCoordinator(OneKomma5BaseCoordinator[LiveData]):
         self._known_wallbox_ids: frozenset[str] | None = None
         # The offered modes change rarely, so one successful fetch suffices.
         self._charging_modes: list[ChargingMode] = []
+        # Monthly summaries change slowly: refetch at most once per hour and
+        # keep the last result when a refresh fails.
+        self._monthly_summaries: dict[str, EvChargingHistory] = {}
+        self._monthly_summaries_at: datetime.datetime | None = None
+
+    @staticmethod
+    def _session_evs(ev_chargers: list[EVCharger]) -> list[EVCharger]:
+        """Return the vehicles whose gateway records charging sessions."""
+        return [ev for ev in ev_chargers if ev.ev_charging_sessions_supported() is True]
+
+    async def _fetch_active_sessions(
+        self, ev_chargers: list[EVCharger]
+    ) -> list[ActiveChargingSession]:
+        """Return the running sessions, or an empty list on any failure."""
+        if not self._session_evs(ev_chargers):
+            return []
+        try:
+            return list(await self._system.get_active_ev_charging_sessions() or [])
+        except Exception as err:
+            _LOGGER.debug("Active EV charging sessions fetch failed: %s", err)
+            return []
+
+    async def _fetch_monthly_summaries(
+        self, ev_chargers: list[EVCharger]
+    ) -> dict[str, EvChargingHistory]:
+        """Return the per-vehicle monthly totals, refreshed at most hourly."""
+        evs = self._session_evs(ev_chargers)
+        if not evs:
+            return {}
+        now = datetime.datetime.now(datetime.UTC)
+        stale = (
+            self._monthly_summaries_at is None
+            or now - self._monthly_summaries_at >= MONTHLY_SUMMARIES_REFRESH
+        )
+        if not stale:
+            return self._monthly_summaries
+        summaries: dict[str, EvChargingHistory] = {}
+        for ev in evs:
+            try:
+                summaries[ev.id()] = await ev.get_monthly_summaries()
+            except Exception as err:
+                _LOGGER.debug("EV monthly summaries fetch failed: %s", err)
+                if ev.id() in self._monthly_summaries:
+                    summaries[ev.id()] = self._monthly_summaries[ev.id()]
+        self._monthly_summaries = summaries
+        self._monthly_summaries_at = now
+        return summaries
 
     async def _fetch_charging_modes(self) -> list[ChargingMode]:
         """Return the modes the site offers, retrying on later ticks if empty."""
@@ -306,6 +363,8 @@ class OneKomma5LiveCoordinator(OneKomma5BaseCoordinator[LiveData]):
             ems_settings=ems_settings,
             wallboxes=wallboxes,
             charging_modes=await self._fetch_charging_modes(),
+            active_sessions=await self._fetch_active_sessions(ev_chargers),
+            monthly_summaries=await self._fetch_monthly_summaries(ev_chargers),
         )
 
     async def _on_data(self, data: LiveData) -> None:

@@ -14,6 +14,27 @@ One set of entities per **vehicle profile** registered in the 1KOMMA5° app.
 
 `ev_target_soc` (%), `ev_charging_mode` (mode enum), `ev_battery_capacity` (kWh), `ev_scheduled_departure_soc` (%).
 
+## Charging sessions (since v0.1.88)
+
+Vehicles whose gateway records charging sessions (SMARTCAR, for example Tesla accounts) get a second set of sensors. The integration creates them at setup for vehicles that report `evChargingSessionsSupported`; GridX vehicles get none. If the flag appears later, reload the integration.
+
+| Entity | Type | Description |
+|--------|------|-------------|
+| Charging power | Sensor (kW) | Power of the running session |
+| Session energy | Sensor (kWh) | Energy delivered so far in the running session |
+| Vehicle battery level | Sensor (%) | The vehicle's own SoC from its gateway, else the session's reading |
+| Plug state, Charging state, Power source | Sensor (text) | Raw values from the 1KOMMA5° API; they can carry values this documentation does not list |
+| Estimated reach time | Sensor (timestamp) | When the backend expects to reach the planned SoC |
+| Energy charged (month) | Sensor (kWh) | Total of the current month, resets monthly |
+| Charging cost (month) | Sensor (money) | Cost of the current month in the currency the API reports |
+
+- The session sensors read `unknown` while the vehicle does not charge. They update every 30 seconds with the live data; each carries the backend `session_id` as an attribute.
+- The monthly totals refresh once per hour.
+- The cost sensor takes its currency from the API (`cost_currency`) and stays `unknown` while the API sends none.
+- For a single month with per-session detail, use the service [`get_charging_sessions_for_month`](../services.md#onekommafiveget_charging_sessions_for_month).
+
+The per-wallbox *Vehicle state of charge* sensor uses the same vehicle SoC as a fallback when the wallbox card carries none.
+
 ## Controls
 
 | Entity | Type | Description |
@@ -23,7 +44,7 @@ One set of entities per **vehicle profile** registered in the 1KOMMA5° app.
 | Departure Time | Time | Daily primary departure |
 | Vehicle SoC (Manual) | Number (0–100 %) | Manual current-SoC report (SMART_CHARGE only) |
 | Assigned Vehicle | Select (per wallbox) | Which vehicle profile is currently paired with the wallbox (see below) |
-| Vehicle state of charge | Sensor (per wallbox) | Charge level in % that the wallbox reads from the plugged-in vehicle. Stays `unknown` unless the 1KOMMA5° API reports it for your wallbox. The manual number above is a different value |
+| Vehicle state of charge | Sensor (per wallbox) | Charge level in % that the wallbox reads from the plugged-in vehicle. Taken from the wallbox card; where that carries none, the vehicle's own SoC from its gateway (SMARTCAR) for the vehicle assigned to the wallbox. Stays `unknown` when neither source reports a value. The manual number above is a different value |
 
 ## Wallbox → vehicle assignment (since v0.1.63)
 

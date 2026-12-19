@@ -19,6 +19,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
+from homeassistant.util import dt as dt_util
 
 from .coordinator import LiveData, OptimizationData, PriceData, WeatherData
 from .helpers import get_current_price
@@ -50,6 +51,29 @@ class OneKomma5EVSensorDescription(SensorEntityDescription):
     """EV sensor entity description with value accessor."""
 
     value_fn: Callable[[Any], Any]  # Any = EVCharger
+
+
+@dataclass(frozen=True, kw_only=True)
+class OneKomma5EVSessionSensorDescription(SensorEntityDescription):
+    """Sensor over the running charging session of one vehicle.
+
+    ``value_fn`` gets the vehicle's active ``ActiveChargingSession`` (``None``
+    while it does not charge) and the ``EVCharger`` itself.
+    """
+
+    value_fn: Callable[[Any, Any], Any]
+
+
+@dataclass(frozen=True, kw_only=True)
+class OneKomma5EVMonthlySensorDescription(SensorEntityDescription):
+    """Sensor over the current month's charging total of one vehicle.
+
+    ``value_fn`` gets the month's ``MonthlyChargingSummary``.
+    """
+
+    value_fn: Callable[[Any], Any]
+    # Cost sensors take their unit from the summary's ``cost_currency``.
+    uses_cost_currency: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -362,6 +386,111 @@ EV_SENSORS: tuple[OneKomma5EVSensorDescription, ...] = (
         suggested_display_precision=0,
         icon="mdi:battery-clock",
         value_fn=lambda ev: ev.primary_schedule_departure_soc(),
+    ),
+)
+
+
+def _wh_to_kwh(value: float | None) -> float | None:
+    """Convert Wh to kWh, keeping ``None``."""
+    return None if value is None else value / 1000
+
+
+def _from_session(attr: str) -> Callable[[Any, Any], Any]:
+    """Return a ``value_fn`` that reads ``attr`` off the active session."""
+    return lambda session, _ev: None if session is None else getattr(session, attr)
+
+
+def _session_timestamp(session: Any, _ev: Any) -> Any:
+    """Parse the session's projected reach time; ``None`` when absent."""
+    raw = None if session is None else session.estimated_reach_at
+    return dt_util.parse_datetime(raw) if raw else None
+
+
+def _vehicle_soc(session: Any, ev: Any) -> float | None:
+    """Prefer the vehicle's gateway SoC, fall back on the session's reading."""
+    soc = ev.latest_soc()
+    if soc is None and session is not None:
+        soc = session.current_soc
+    return None if soc is None else round(soc, 1)
+
+
+EV_SESSION_SENSORS: tuple[OneKomma5EVSessionSensorDescription, ...] = (
+    OneKomma5EVSessionSensorDescription(
+        key="ev_session_power",
+        translation_key="ev_session_power",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        suggested_unit_of_measurement=UnitOfPower.KILO_WATT,
+        suggested_display_precision=2,
+        value_fn=_from_session("power_w"),
+    ),
+    OneKomma5EVSessionSensorDescription(
+        key="ev_session_energy",
+        translation_key="ev_session_energy",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda session, _ev: (
+            None if session is None else _wh_to_kwh(session.energy_delivered_wh)
+        ),
+    ),
+    OneKomma5EVSessionSensorDescription(
+        key="ev_vehicle_soc",
+        translation_key="ev_vehicle_soc",
+        device_class=SensorDeviceClass.BATTERY,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
+        value_fn=_vehicle_soc,
+    ),
+    # Open value sets: the backend may send states the SDK has not seen, so
+    # these stay plain text instead of an ENUM sensor.
+    OneKomma5EVSessionSensorDescription(
+        key="ev_session_plug_state",
+        translation_key="ev_session_plug_state",
+        icon="mdi:ev-plug-type2",
+        value_fn=_from_session("plug_state"),
+    ),
+    OneKomma5EVSessionSensorDescription(
+        key="ev_session_charging_state",
+        translation_key="ev_session_charging_state",
+        icon="mdi:ev-station",
+        value_fn=_from_session("charging_state"),
+    ),
+    OneKomma5EVSessionSensorDescription(
+        key="ev_session_power_source",
+        translation_key="ev_session_power_source",
+        icon="mdi:transmission-tower",
+        value_fn=_from_session("power_source"),
+    ),
+    OneKomma5EVSessionSensorDescription(
+        key="ev_session_estimated_reach",
+        translation_key="ev_session_estimated_reach",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=_session_timestamp,
+    ),
+)
+
+EV_MONTHLY_SENSORS: tuple[OneKomma5EVMonthlySensorDescription, ...] = (
+    OneKomma5EVMonthlySensorDescription(
+        key="ev_monthly_energy",
+        translation_key="ev_monthly_energy",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=1,
+        value_fn=lambda summary: _wh_to_kwh(summary.energy_delivered_wh),
+    ),
+    OneKomma5EVMonthlySensorDescription(
+        key="ev_monthly_cost",
+        translation_key="ev_monthly_cost",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        uses_cost_currency=True,
+        value_fn=lambda summary: summary.total_cost,
     ),
 )
 
