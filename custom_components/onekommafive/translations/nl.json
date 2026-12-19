@@ -254,6 +254,9 @@
       },
       "dynamic_pulse_compatible": {
         "name": "Dynamic Pulse-compatibel"
+      },
+      "wallbox_plugged_in": {
+        "name": "Voertuig aangesloten"
       }
     },
     "sensor": {

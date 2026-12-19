@@ -73,19 +73,24 @@ def _plain(value: Any) -> Any:
     )
 
 
-def _ev_summary(ev: Any, wallboxes: list[Any]) -> dict[str, Any]:
+def _ev_summary(ev: Any, wallboxes: list[Any], data: Any) -> dict[str, Any]:
     """Summarise the fields that decide the session sensors for one vehicle.
 
-    The gateway id is cut to its kind (the part before ``:``); the id itself
-    stays out of the dump.
+    The values come from the vehicle's detail profile when it was fetched,
+    else from the list entry. The gateway id is cut to its kind (the part
+    before ``:``); the id itself stays out of the dump.
     """
-    gateway = _plain(ev.gateway_id())
+    detail = data.ev_detail(ev)
+    gateway = _plain(detail.gateway_id())
     return {
-        "ev_charging_sessions_supported": _plain(ev.ev_charging_sessions_supported()),
-        "session_sensors_enabled": supports_charging_sessions(ev),
-        "data_source": _plain(ev.data_source()),
+        "detail_profile_loaded": ev.id() in data.ev_details,
+        "ev_charging_sessions_supported": _plain(
+            detail.ev_charging_sessions_supported()
+        ),
+        "session_sensors_enabled": supports_charging_sessions(detail),
+        "data_source": _plain(detail.data_source()),
         "gateway_kind": gateway.split(":", 1)[0] if isinstance(gateway, str) else None,
-        "latest_soc": _plain(ev.latest_soc()),
+        "latest_soc": _plain(detail.latest_soc()),
         "assigned_to_a_wallbox": any(
             getattr(w, "assigned_ev_id", None) == ev.id() for w in wallboxes
         ),
@@ -98,7 +103,7 @@ def _live_summary(data: Any) -> dict[str, Any]:
         "has_live_overview": data.live_overview is not None,
         "ev_charger_count": len(data.ev_chargers) if data.ev_chargers else 0,
         "evs": [
-            _ev_summary(ev, data.wallboxes or []) for ev in (data.ev_chargers or [])
+            _ev_summary(ev, data.wallboxes or [], data) for ev in data.ev_chargers or []
         ],
         "ems_settings_present": data.ems_settings is not None,
     }

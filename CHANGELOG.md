@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.90] - 2026-12-19
+
+### Added
+- **Vehicle plugged in** (binary sensor per wallbox, device class plug). On while the API reports `PLUGGED_IN` for the wallbox; the raw value is an attribute.
+
+### Fixed
+- **The vehicle's own SoC and the session support flag were missing.** The vehicle list does not carry them. The integration now reads each vehicle's detail profile once at setup and then hourly. The charging-session sensors and the wallbox SoC sensor take their values from it.
+
+### Changed
+- **Requires `onekommafive` 1.9.0 or newer** (was 1.8.2).
+- **Vehicle battery level and wallbox vehicle state of charge** use the SoC of the running session first and the last SoC the vehicle's gateway reported otherwise.
+- **Diagnostics download:** each vehicle lists `detail_profile_loaded`, and its values come from the detail profile when it was fetched.
+
 ## [0.1.89] - 2026-12-19
 
 ### Fixed

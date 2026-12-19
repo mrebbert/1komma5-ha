@@ -407,10 +407,10 @@ def _session_timestamp(session: Any, _ev: Any) -> Any:
 
 
 def _vehicle_soc(session: Any, ev: Any) -> float | None:
-    """Prefer the vehicle's gateway SoC, fall back on the session's reading."""
-    soc = ev.latest_soc()
-    if soc is None and session is not None:
-        soc = session.current_soc
+    """Prefer the running session's SoC, else the vehicle's last gateway reading."""
+    soc = None if session is None else session.current_soc
+    if soc is None:
+        soc = ev.latest_soc()
     return None if soc is None else round(soc, 1)
 
 

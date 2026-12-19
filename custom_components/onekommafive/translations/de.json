@@ -254,6 +254,9 @@
       },
       "dynamic_pulse_compatible": {
         "name": "Dynamic-Pulse-fähig"
+      },
+      "wallbox_plugged_in": {
+        "name": "Fahrzeug angesteckt"
       }
     },
     "sensor": {
