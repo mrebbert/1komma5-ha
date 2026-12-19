@@ -179,6 +179,24 @@
           "description": "Kun käytössä on useita 1KOMMA5°-järjestelmiä: valitse kohdejärjestelmä."
         }
       }
+    },
+    "get_charging_sessions_for_month": {
+      "name": "Hae kuukauden latausistunnot",
+      "description": "Hakee ajoneuvon päättyneet latausistunnot yhdeltä kuukaudelta energian, kustannusten sekä aurinko-, verkko- ja akkujakauman kanssa. Luettelo jää tyhjäksi, jos ajoneuvo ei tallenna istuntoja.",
+      "fields": {
+        "ev_id": {
+          "name": "Ajoneuvon tunnus",
+          "description": "Ajoneuvon tunnus 1KOMMA5°-profiilista."
+        },
+        "month": {
+          "name": "Kuukausi",
+          "description": "Kuukausi muodossa VVVV-KK, esimerkiksi 2026-12."
+        },
+        "config_entry_id": {
+          "name": "Integraatio",
+          "description": "Kun käytössä on useita 1KOMMA5°-järjestelmiä: valitse kohdejärjestelmä."
+        }
+      }
     }
   },
   "entity": {
@@ -508,6 +526,33 @@
       },
       "ev_scheduled_departure_soc": {
         "name": "Ajoitettu lähtö-SoC"
+      },
+      "ev_session_power": {
+        "name": "Latausteho"
+      },
+      "ev_session_energy": {
+        "name": "Latauksen energia"
+      },
+      "ev_vehicle_soc": {
+        "name": "Ajoneuvon akun varaus"
+      },
+      "ev_session_plug_state": {
+        "name": "Pistokkeen tila"
+      },
+      "ev_session_charging_state": {
+        "name": "Latauksen tila"
+      },
+      "ev_session_power_source": {
+        "name": "Sähkön lähde"
+      },
+      "ev_session_estimated_reach": {
+        "name": "Arvioitu tavoitteen saavutus"
+      },
+      "ev_monthly_energy": {
+        "name": "Ladattu energia (kuukausi)"
+      },
+      "ev_monthly_cost": {
+        "name": "Latauskustannus (kuukausi)"
       }
     },
     "switch": {

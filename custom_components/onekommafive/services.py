@@ -27,6 +27,7 @@ SERVICE_GET_MOST_EXPENSIVE_WINDOW = "get_most_expensive_window"
 SERVICE_REFRESH_NOW = "refresh_now"
 SERVICE_GET_HEARTBEAT_METRICS = "get_heartbeat_metrics"
 SERVICE_ASSIGN_EV_TO_WALLBOX = "assign_ev_to_wallbox"
+SERVICE_GET_CHARGING_SESSIONS = "get_charging_sessions_for_month"
 
 # Keep in sync with services.yaml and the translations.
 REFRESH_COORDINATORS: tuple[str, ...] = (
@@ -68,6 +69,16 @@ ASSIGN_EV_SCHEMA = vol.Schema(
     {
         vol.Required("wallbox_id"): cv.string,
         vol.Required("ev_id"): cv.string,
+        vol.Optional("config_entry_id"): cv.string,
+    }
+)
+
+CHARGING_SESSIONS_SCHEMA = vol.Schema(
+    {
+        vol.Required("ev_id"): cv.string,
+        vol.Required("month"): vol.All(
+            cv.string, vol.Match(r"^\d{4}-(0[1-9]|1[0-2])$")
+        ),
         vol.Optional("config_entry_id"): cv.string,
     }
 )
@@ -241,6 +252,48 @@ async def _get_heartbeat_metrics(
     return cast(ServiceResponse, {"window": window, "available": True, **fields})
 
 
+async def _get_charging_sessions_for_month(
+    hass: HomeAssistant, call: ServiceCall
+) -> ServiceResponse:
+    """Return a vehicle's completed charging sessions for one month.
+
+    Wraps ``EVCharger.get_charging_sessions_for_month``. Energy values stay in
+    Wh as the SDK reports them; costs carry the backend's ``cost_currency``.
+    The list is empty for vehicles whose gateway records no sessions.
+    """
+    entry = _resolve_config_entry(hass, call)
+    live = entry.runtime_data.live_coordinator.data
+    if live is None:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="live_data_not_ready",
+        )
+    ev_id: str = call.data["ev_id"]
+    ev = next((e for e in live.ev_chargers if e.id() == ev_id), None)
+    if ev is None:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="vehicle_not_found",
+            translation_placeholders={"ev_id": ev_id},
+        )
+    month = await ev.get_charging_sessions_for_month(call.data["month"])
+    return cast(
+        ServiceResponse,
+        {
+            "ev_id": month.ev_id,
+            "ev_display_name": month.ev_display_name,
+            "month": month.month,
+            "total_energy_delivered_wh": month.total_energy_delivered_wh,
+            "total_cost": month.total_cost,
+            "cost_currency": month.cost_currency,
+            "sessions": [
+                {k: v for k, v in asdict(session).items() if k != "raw"}
+                for session in month.sessions
+            ],
+        },
+    )
+
+
 def _previous_ev_id(live: Any, wallbox_id: str) -> str | None:
     """Return the EV bound to ``wallbox_id`` and reject unknown wallboxes.
 
@@ -335,6 +388,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
             partial(_assign_ev_to_wallbox, hass),
             ASSIGN_EV_SCHEMA,
             SupportsResponse.OPTIONAL,
+        ),
+        (
+            SERVICE_GET_CHARGING_SESSIONS,
+            partial(_get_charging_sessions_for_month, hass),
+            CHARGING_SESSIONS_SCHEMA,
+            SupportsResponse.ONLY,
         ),
     )
     for name, handler, schema, supports_response in registrations:

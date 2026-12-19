@@ -179,6 +179,24 @@
           "description": "Cuando hay varios sistemas 1KOMMA5° configurados: elige el sistema objetivo."
         }
       }
+    },
+    "get_charging_sessions_for_month": {
+      "name": "Obtener las sesiones de carga de un mes",
+      "description": "Devuelve las sesiones de carga finalizadas de un vehículo en un mes, con energía, coste y el reparto entre FV, red y batería. La lista queda vacía si el vehículo no registra sesiones.",
+      "fields": {
+        "ev_id": {
+          "name": "ID del vehículo",
+          "description": "El ID del vehículo del perfil de 1KOMMA5°."
+        },
+        "month": {
+          "name": "Mes",
+          "description": "El mes en formato AAAA-MM, por ejemplo 2026-12."
+        },
+        "config_entry_id": {
+          "name": "Integración",
+          "description": "Cuando hay varios sistemas 1KOMMA5° configurados: elige el sistema objetivo."
+        }
+      }
     }
   },
   "entity": {
@@ -508,6 +526,33 @@
       },
       "ev_scheduled_departure_soc": {
         "name": "SoC de salida programado"
+      },
+      "ev_session_power": {
+        "name": "Potencia de carga"
+      },
+      "ev_session_energy": {
+        "name": "Energía de la sesión"
+      },
+      "ev_vehicle_soc": {
+        "name": "Nivel de batería del vehículo"
+      },
+      "ev_session_plug_state": {
+        "name": "Estado del conector"
+      },
+      "ev_session_charging_state": {
+        "name": "Estado de carga"
+      },
+      "ev_session_power_source": {
+        "name": "Fuente de energía"
+      },
+      "ev_session_estimated_reach": {
+        "name": "Hora estimada de llegada al objetivo"
+      },
+      "ev_monthly_energy": {
+        "name": "Energía cargada (mes)"
+      },
+      "ev_monthly_cost": {
+        "name": "Coste de carga (mes)"
       }
     },
     "switch": {

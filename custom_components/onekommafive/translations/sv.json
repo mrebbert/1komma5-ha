@@ -179,6 +179,24 @@
           "description": "Vid flera konfigurerade 1KOMMA5°-system: välj målsystemet."
         }
       }
+    },
+    "get_charging_sessions_for_month": {
+      "name": "Hämta laddsessioner för en månad",
+      "description": "Hämtar ett fordons avslutade laddsessioner för en månad med energi, kostnad och fördelning på solceller, nät och batteri. Listan förblir tom om fordonet inte registrerar sessioner.",
+      "fields": {
+        "ev_id": {
+          "name": "Fordons-ID",
+          "description": "ID för fordonet från 1KOMMA5°-profilen."
+        },
+        "month": {
+          "name": "Månad",
+          "description": "Månaden som ÅÅÅÅ-MM, till exempel 2026-12."
+        },
+        "config_entry_id": {
+          "name": "Integration",
+          "description": "Vid flera konfigurerade 1KOMMA5°-system: välj målsystemet."
+        }
+      }
     }
   },
   "entity": {
@@ -508,6 +526,33 @@
       },
       "ev_scheduled_departure_soc": {
         "name": "Schemalagd avfärds-SoC"
+      },
+      "ev_session_power": {
+        "name": "Laddeffekt"
+      },
+      "ev_session_energy": {
+        "name": "Sessionens energi"
+      },
+      "ev_vehicle_soc": {
+        "name": "Fordonets batterinivå"
+      },
+      "ev_session_plug_state": {
+        "name": "Kontaktstatus"
+      },
+      "ev_session_charging_state": {
+        "name": "Laddstatus"
+      },
+      "ev_session_power_source": {
+        "name": "Strömkälla"
+      },
+      "ev_session_estimated_reach": {
+        "name": "Beräknad tid för målet"
+      },
+      "ev_monthly_energy": {
+        "name": "Laddad energi (månad)"
+      },
+      "ev_monthly_cost": {
+        "name": "Laddningskostnad (månad)"
       }
     },
     "switch": {
