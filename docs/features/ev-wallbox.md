@@ -44,7 +44,7 @@ The per-wallbox *Vehicle state of charge* sensor falls back on the vehicle assig
 | Departure Time | Time | Daily primary departure |
 | Vehicle SoC (Manual) | Number (0–100 %) | Manual current-SoC report (SMART_CHARGE only) |
 | Assigned Vehicle | Select (per wallbox) | Which vehicle profile is currently paired with the wallbox (see below) |
-| Vehicle plugged in | Binary sensor (per wallbox) | On while a cable is plugged into the wallbox. The raw API value (`PLUGGED_IN` and others) is an attribute; an unknown value counts as off, a missing one as `unknown` |
+| Vehicle plugged in | Binary sensor (per wallbox) | On while a cable is plugged into the wallbox. The raw API value (`PLUGGED_IN` and others) is an attribute; an unrecognised value counts as off. The sensor exists only for wallboxes whose API data carries a cable state; it appears as soon as one reports it |
 | Vehicle state of charge | Sensor (per wallbox) | Charge level in % that the wallbox reads from the plugged-in vehicle. Taken from the wallbox card; where that carries none, the vehicle's own SoC from its gateway (SMARTCAR) for the vehicle assigned to the wallbox. Stays `unknown` when neither source reports a value. The manual number above is a different value |
 
 ## Wallbox → vehicle assignment (since v0.1.63)

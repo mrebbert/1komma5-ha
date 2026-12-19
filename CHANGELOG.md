@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.91] - 2026-12-26
+
+### Changed
+- **"Vehicle plugged in" exists only for wallboxes that report a cable state.** Some wallboxes send none, so their sensor would stay unknown for good. A wallbox that starts reporting later gets the sensor without a reload. A sensor that already exists stays.
+
 ## [0.1.90] - 2026-12-19
 
 ### Added

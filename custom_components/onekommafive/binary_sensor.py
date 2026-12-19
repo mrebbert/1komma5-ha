@@ -15,11 +15,13 @@ from homeassistant.components.binary_sensor.const import (
 )
 from homeassistant.components.binary_sensor.const import BinarySensorDeviceClass
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import slugify
 
 from . import OneKomma5ConfigEntry, OneKomma5Data
+from .const import DOMAIN
 from .entity import (
     ASSET_TYPES_BY_DEVICE_KEY,
     OneKomma5Entity,
@@ -70,10 +72,24 @@ async def async_setup_entry(
         *_active_feature_entities(site),
         *_details_flag_entities(site),
         *_wallbox_connectivity_entities(site),
-        *_wallbox_plugged_in_entities(site),
     ]
+    # Cable-state sensors exist only for wallboxes that report a state. A
+    # wallbox that starts reporting later gets its sensor on the next update.
+    plugged_in_done: set[str] = set()
+    entities.extend(_wallbox_plugged_in_entities(hass, site, plugged_in_done))
     apply_stable_entity_ids(entities, BINARY_SENSOR_DOMAIN)
     async_add_entities(entities)
+
+    @callback
+    def _add_new_plugged_in_sensors() -> None:
+        new = _wallbox_plugged_in_entities(hass, site, plugged_in_done)
+        if new:
+            apply_stable_entity_ids(new, BINARY_SENSOR_DOMAIN)
+            async_add_entities(new)
+
+    entry.async_on_unload(
+        data.live_coordinator.async_add_listener(_add_new_plugged_in_sensors)
+    )
 
 
 def _price_and_site_entities(site: _Site) -> list[BinarySensorEntity]:
@@ -531,15 +547,34 @@ ASSET_CONNECTIVITY_SENSORS = (
 )
 
 
-def _wallbox_plugged_in_entities(site: _Site) -> list[BinarySensorEntity]:
-    """One cable-state sensor per wallbox, also on single-wallbox sites."""
+def _wallbox_plugged_in_entities(
+    hass: HomeAssistant, site: _Site, done: set[str]
+) -> list[BinarySensorEntity]:
+    """Cable-state sensors for wallboxes that report a state.
+
+    A wallbox qualifies when the live data carries a cable state for it, or
+    when its sensor already sits in the entity registry (so a wallbox with no
+    state right now keeps the sensor it had). ``done`` collects the wallbox
+    ids handled so far; each wallbox gets its sensor once.
+    """
     data = site.data
+    live = data.live_coordinator.data
+    states = {w.id: w.plugged_in_state for w in (live.wallboxes if live else [])}
+    registry = er.async_get(hass)
     wallbox_count = len(data.wallboxes)
     multi = wallbox_count > 1
     entities: list[BinarySensorEntity] = []
     for index, wallbox in enumerate(data.wallboxes, start=1):
-        if not wallbox.id:
+        if not wallbox.id or wallbox.id in done:
             continue
+        registered = registry.async_get_entity_id(
+            BINARY_SENSOR_DOMAIN,
+            DOMAIN,
+            f"{site.system_id}_wallbox_{wallbox.id}_plugged_in",
+        )
+        if states.get(wallbox.id) is None and registered is None:
+            continue
+        done.add(wallbox.id)
         slug = (
             (slugify(wallbox.name or "") or f"wallbox_{index}") if multi else "wallbox"
         )
