@@ -16,7 +16,7 @@ One set of entities per **vehicle profile** registered in the 1KOMMA5° app.
 
 ## Charging sessions (since v0.1.88)
 
-Vehicles whose gateway records charging sessions (SMARTCAR, for example Tesla accounts) get a second set of sensors. The integration creates them at setup for vehicles that report `evChargingSessionsSupported`; GridX vehicles get none. If the flag appears later, reload the integration.
+Vehicles whose gateway records charging sessions (SMARTCAR, for example Tesla accounts) get a second set of sensors. The integration creates them at setup for vehicles whose API response sets `evChargingSessionsSupported`. When the response omits the flag, a gateway id that starts with `SMARTCAR:` counts as support; any other vehicle gets none. If the flag appears later, reload the integration. The diagnostics download shows, per vehicle, the values that decide this (see [Diagnostics](diagnostics.md#vehicle-details-in-the-diagnostics-download)).
 
 | Entity | Type | Description |
 |--------|------|-------------|

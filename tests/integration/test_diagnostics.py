@@ -259,3 +259,43 @@ async def test_async_remove_config_entry_device_allows_removal(
 
     allowed = await async_remove_config_entry_device(hass, entry, devices[0])
     assert allowed is True
+
+
+async def test_diagnostics_lists_the_session_gating_fields_per_vehicle(
+    hass: HomeAssistant, mock_system_factory
+) -> None:
+    """Each vehicle shows what decides its session sensors; the gateway id stays out."""
+    from onekommafive.models import ChargingMode
+
+    ev = MagicMock()
+    ev.id.return_value = "ev-1"
+    ev.manufacturer.return_value = "Maker"
+    ev.model.return_value = "Model"
+    ev.charging_mode.return_value = ChargingMode.SOLAR_CHARGE
+    ev.target_soc.return_value = 80.0
+    ev.capacity_wh.return_value = 75000.0
+    ev.primary_schedule_departure_soc.return_value = 80.0
+    ev.primary_schedule_departure_time.return_value = "06:00"
+    ev.ev_charging_sessions_supported.return_value = None
+    ev.gateway_id.return_value = "SMARTCAR:secret-gateway-id"
+    ev.data_source.return_value = "AUTOMATED"
+    ev.latest_soc.return_value = 61.5
+    wallbox = MagicMock(id="wb1", assigned_ev_id="ev-1")
+    wallbox.name = "Wallbox"
+    system = mock_system_factory(
+        system_id="sys-1", ev_chargers=[ev], wallboxes=[wallbox]
+    )
+    entry = await _setup(hass, system)
+
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+
+    [summary] = diag["coordinators"]["live"]["summary"]["evs"]
+    assert summary == {
+        "ev_charging_sessions_supported": None,
+        "session_sensors_enabled": True,
+        "data_source": "AUTOMATED",
+        "gateway_kind": "SMARTCAR",
+        "latest_soc": 61.5,
+        "assigned_to_a_wallbox": True,
+    }
+    assert "secret-gateway-id" not in json.dumps(diag)

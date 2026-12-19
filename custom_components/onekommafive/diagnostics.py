@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant
 from . import OneKomma5ConfigEntry
 from .const import CONF_PASSWORD, CONF_REFRESH_TOKEN, CONF_SYSTEM_ID, CONF_USERNAME
 from .entity import asset_redacted_dict, get_emp_type, is_1k5_backend
+from .helpers import supports_charging_sessions
 
 TO_REDACT = {
     CONF_USERNAME,
@@ -65,11 +66,40 @@ def _coordinator_snapshot(coord: Any) -> dict[str, Any]:
     }
 
 
+def _plain(value: Any) -> Any:
+    """Keep JSON scalars, drop anything else."""
+    return (
+        value if value is None or isinstance(value, bool | int | float | str) else None
+    )
+
+
+def _ev_summary(ev: Any, wallboxes: list[Any]) -> dict[str, Any]:
+    """Summarise the fields that decide the session sensors for one vehicle.
+
+    The gateway id is cut to its kind (the part before ``:``); the id itself
+    stays out of the dump.
+    """
+    gateway = _plain(ev.gateway_id())
+    return {
+        "ev_charging_sessions_supported": _plain(ev.ev_charging_sessions_supported()),
+        "session_sensors_enabled": supports_charging_sessions(ev),
+        "data_source": _plain(ev.data_source()),
+        "gateway_kind": gateway.split(":", 1)[0] if isinstance(gateway, str) else None,
+        "latest_soc": _plain(ev.latest_soc()),
+        "assigned_to_a_wallbox": any(
+            getattr(w, "assigned_ev_id", None) == ev.id() for w in wallboxes
+        ),
+    }
+
+
 @_null_safe
 def _live_summary(data: Any) -> dict[str, Any]:
     return {
         "has_live_overview": data.live_overview is not None,
         "ev_charger_count": len(data.ev_chargers) if data.ev_chargers else 0,
+        "evs": [
+            _ev_summary(ev, data.wallboxes or []) for ev in (data.ev_chargers or [])
+        ],
         "ems_settings_present": data.ems_settings is not None,
     }
 

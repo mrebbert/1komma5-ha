@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.89] - 2026-12-19
+
+### Fixed
+- **Service `get_charging_sessions_for_month` rejected `YYYY-MM`.** The API wants a full date, and the library did not convert the month. The new library version does.
+- **Charging-session sensors stayed missing when the API response left out the support flag.** A gateway id that starts with `SMARTCAR:` now counts as support in that case. A flag set to `false` still wins.
+
+### Added
+- **Vehicle details in the diagnostics download:** the support flag, whether the session sensors are enabled, the data source, the gateway kind, the vehicle's own SoC, and whether a wallbox lists the vehicle as assigned.
+
+### Changed
+- **Requires `onekommafive` 1.8.2 or newer** (was 1.8.1).
+
 ## [0.1.88] - 2026-12-19
 
 ### Added

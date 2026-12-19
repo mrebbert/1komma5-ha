@@ -30,6 +30,7 @@ from .entity import (
     resolve_asset,
     resolve_assets_by_type,
 )
+from .helpers import supports_charging_sessions
 from .sensor_descriptions import (
     BATTERY_SPLIT_DESCRIPTORS,
     CONSUMER_COST_SPECS,
@@ -435,8 +436,9 @@ def _ev_entities(site: _Site) -> list[SensorEntity]:
 def _ev_session_entities(site: _Site) -> list[SensorEntity]:
     """Session and monthly sensors for vehicles whose gateway records sessions.
 
-    Created at setup only for vehicles that report ``ev_charging_sessions_supported``
-    (SMARTCAR); GridX vehicles get none, so no sensor sits unknown forever.
+    Created at setup only for vehicles whose gateway records sessions (the API
+    flag, or a SMARTCAR gateway id when the flag is missing); other vehicles get
+    none, so no sensor sits unknown forever.
     """
     data = site.data
     live = data.live_coordinator
@@ -444,7 +446,7 @@ def _ev_session_entities(site: _Site) -> list[SensorEntity]:
         return []
     entities: list[SensorEntity] = []
     for ev in live.data.ev_chargers:
-        if ev.ev_charging_sessions_supported() is not True:
+        if not supports_charging_sessions(ev):
             continue
         entities.extend(
             OneKomma5EVSessionSensor(

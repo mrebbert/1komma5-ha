@@ -158,6 +158,35 @@ async def test_unsupported_vehicle_gets_no_session_entities(
     system.get_active_ev_charging_sessions.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("gateway", "entities"), [("SMARTCAR:abc", True), ("GRIDX:abc", False)]
+)
+async def test_missing_flag_falls_back_on_the_gateway_kind(
+    hass: HomeAssistant,
+    mock_system_factory,
+    setup_integration: Setup,
+    gateway: str,
+    entities: bool,
+) -> None:
+    """A response without the flag (``None``) decides by gateway id prefix."""
+    ev = _ev(supported=None)
+    ev.ev_charging_sessions_supported.return_value = None
+    ev.gateway_id.return_value = gateway
+    await _setup(mock_system_factory, setup_integration, ev, sessions=[_session()])
+
+    assert (_entity(hass, "ev_session_power") is not None) is entities
+
+
+async def test_flag_false_wins_over_the_gateway(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    ev = _ev(supported=False)
+    ev.gateway_id.return_value = "SMARTCAR:abc"
+    await _setup(mock_system_factory, setup_integration, ev)
+
+    assert _entity(hass, "ev_session_power") is None
+
+
 async def test_vehicle_soc_prefers_gateway_over_session(
     hass: HomeAssistant, mock_system_factory, setup_integration: Setup
 ) -> None:

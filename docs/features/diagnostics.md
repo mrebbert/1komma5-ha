@@ -38,6 +38,19 @@ Binary sensors summarising cloud & asset health:
 
 Plus: `active_features` sensor (state = count; attributes = feature list) and `system_age_days` (days since earliest measurement).
 
+## Vehicle details in the diagnostics download
+
+The live summary of the diagnostics download lists each vehicle with the values that decide its charging-session sensors:
+
+| Field | Meaning |
+|-------|---------|
+| `ev_charging_sessions_supported` | The API flag: `true`, `false`, or `null` when the response omits it |
+| `session_sensors_enabled` | Whether the integration creates the session sensors for this vehicle |
+| `data_source` | Where the vehicle's SoC comes from, as the API reports it (for example `AUTOMATED`, `USER_INPUT`) |
+| `gateway_kind` | The part of the gateway id before the colon; the id itself stays out |
+| `latest_soc` | The vehicle's own SoC in %, or `null` |
+| `assigned_to_a_wallbox` | Whether a wallbox lists this vehicle as its assigned vehicle |
+
 ## System Information panel
 
 **Settings → System → Repairs → System Information** reports per-coordinator update status, API reachability, SDK version and resolved currency/country. **PII-safe** — use this for bug reports instead of the full diagnostics download.

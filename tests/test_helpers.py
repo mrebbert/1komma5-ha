@@ -18,6 +18,7 @@ from helpers import (  # type: ignore[import-not-found]
     get_current_price,
     resolve_currency,
     split_prices_by_date,
+    supports_charging_sessions,
     trapezoidal_delta_kwh,
     weather_symbol_to_ha_condition,
 )
@@ -901,3 +902,25 @@ class TestNaiveTimestamps:
         now = _at(2026, 4, 26, 10, 30)
         result = active_optimization_event(events, asset="BATTERY", now=now)
         assert result is events[0]
+
+
+@pytest.mark.parametrize(
+    ("flag", "gateway", "expected"),
+    [
+        (True, None, True),
+        (True, "OTHER:1", True),
+        (False, "SMARTCAR:abc", False),
+        (None, "SMARTCAR:abc", True),
+        (None, "GRIDX:abc", False),
+        (None, None, False),
+        ("yes", "SMARTCAR:abc", False),
+    ],
+)
+def test_supports_charging_sessions(flag, gateway, expected) -> None:
+    """The API flag wins; a missing flag falls back on the gateway kind."""
+    from types import SimpleNamespace
+
+    ev = SimpleNamespace(
+        ev_charging_sessions_supported=lambda: flag, gateway_id=lambda: gateway
+    )
+    assert supports_charging_sessions(ev) is expected
