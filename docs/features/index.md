@@ -37,7 +37,7 @@ The 60+ entities group into nine functional areas:
 
 - **[EV charger & wallbox](ev-wallbox.md)**
 
-    Per-vehicle-profile charging-mode / target-SoC / departure-time controls, plus wallbox-to-vehicle assignment selects for multi-car sites.
+    Per-vehicle-profile charging-mode / target-SoC / departure-time controls, wallbox-to-vehicle assignment selects for multi-car sites, and charging-session and monthly sensors for vehicles whose gateway records sessions.
 
 - **[Weather](weather.md)**
 
@@ -55,7 +55,7 @@ Every polled endpoint is fronted by its own `DataUpdateCoordinator`; the interva
 
 | Coordinator | Cadence | Fills |
 |-------------|---------|-------|
-| Live | 30 s | `live_overview`, `ev_chargers`, `ems_settings`, `wallboxes` |
+| Live | 30 s | `live_overview`, `ev_chargers`, `ems_settings`, `wallboxes`, active charging sessions; monthly charging totals at most hourly |
 | System status | 5 min | Site connectivity, asset inventory, active feature flags |
 | Optimization | 15 min | Today's AI decision events + last-decision enum |
 | Energy | 15 min | Daily-cumulative cloud figures (`daily_savings`, `co2_saved_today`) |
