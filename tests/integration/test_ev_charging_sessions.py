@@ -537,12 +537,7 @@ def _plug_entity(hass: HomeAssistant, wallbox_id: str = "wb1") -> str | None:
 
 @pytest.mark.parametrize(
     ("raw", "state"),
-    [
-        ("PLUGGED_IN", "on"),
-        ("UNPLUGGED", "off"),
-        ("SOMETHING_NEW", "off"),
-        (None, "unknown"),
-    ],
+    [("PLUGGED_IN", "on"), ("UNPLUGGED", "off"), ("SOMETHING_NEW", "off")],
 )
 async def test_plugged_in_sensor_reads_the_wallbox_state(
     hass: HomeAssistant, mock_system_factory, setup_integration: Setup, raw, state
@@ -558,8 +553,53 @@ async def test_plugged_in_sensor_reads_the_wallbox_state(
     current = hass.states.get(entity_id)
     assert current.state == state
     assert current.attributes["device_class"] == "plug"
-    if raw is not None:
-        assert current.attributes["plugged_in_state"] == raw
+    assert current.attributes["plugged_in_state"] == raw
+
+
+async def test_wallbox_without_a_cable_state_gets_no_plugged_in_sensor(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    wallbox = MagicMock(id="wb1", assigned_ev_id=None, plugged_in_state=None)
+    wallbox.name = "Garage"
+    system = mock_system_factory(system_id="sys-1", wallboxes=[wallbox])
+    await setup_integration(system)
+
+    assert _plug_entity(hass) is None
+
+
+async def test_plugged_in_sensor_appears_when_the_wallbox_starts_reporting(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    wallbox = MagicMock(id="wb1", assigned_ev_id=None, plugged_in_state=None)
+    wallbox.name = "Garage"
+    system = mock_system_factory(system_id="sys-1", wallboxes=[wallbox])
+    entry = await setup_integration(system)
+    assert _plug_entity(hass) is None
+
+    wallbox.plugged_in_state = "PLUGGED_IN"
+    await entry.runtime_data.live_coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    entity_id = _plug_entity(hass)
+    assert entity_id is not None
+    assert hass.states.get(entity_id).state == "on"
+
+
+async def test_registered_plugged_in_sensor_survives_a_missing_state(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    """A sensor that existed before keeps living when the state drops out."""
+    er.async_get(hass).async_get_or_create(
+        "binary_sensor", DOMAIN, "sys-1_wallbox_wb1_plugged_in"
+    )
+    wallbox = MagicMock(id="wb1", assigned_ev_id=None, plugged_in_state=None)
+    wallbox.name = "Garage"
+    system = mock_system_factory(system_id="sys-1", wallboxes=[wallbox])
+    await setup_integration(system)
+
+    entity_id = _plug_entity(hass)
+    assert entity_id is not None
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
 
 async def test_plugged_in_sensor_per_wallbox_uses_the_wallbox_name(
@@ -582,3 +622,19 @@ async def test_plugged_in_sensor_per_wallbox_uses_the_wallbox_name(
     assert carport is not None and carport.endswith("_carport_plugged_in")
     assert hass.states.get(garage).state == "on"
     assert hass.states.get(carport).state == "off"
+
+
+async def test_only_the_wallbox_with_a_cable_state_gets_a_sensor(
+    hass: HomeAssistant, mock_system_factory, setup_integration: Setup
+) -> None:
+    boxes = []
+    for id_, name, raw in (("wb1", "Garage", "PLUGGED_IN"), ("wb2", "Carport", None)):
+        box = MagicMock(id=id_, assigned_ev_id=None, plugged_in_state=raw)
+        box.name = name
+        boxes.append(box)
+    system = mock_system_factory(system_id="sys-1", wallboxes=boxes)
+    await setup_integration(system)
+
+    garage = _plug_entity(hass, "wb1")
+    assert garage is not None and garage.endswith("_garage_plugged_in")
+    assert _plug_entity(hass, "wb2") is None
