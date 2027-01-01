@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.92] - 2027-01-02
+
+### Changed
+- **Subscription data comes from the current 1KOMMA5° API endpoint.** The integration now requires onekommafive 1.10.0, which reads the customer's subscriptions from the v4 endpoint. Sensors and attributes stay the same.
+
 ## [0.1.91] - 2026-12-26
 
 ### Changed
