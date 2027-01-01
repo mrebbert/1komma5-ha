@@ -30,7 +30,7 @@ test-integration = [
     # pip picks habluetooth 10, which drops the `recover_adapter` the plugin
     # patches, so every integration test errors at setup.
     "habluetooth==7.1.2",
-    "onekommafive>=1.9.0,<2",
+    "onekommafive>=1.10.0,<2",
     # The integration tests tree includes property-based + docstring-coverage
     # tests. They must also install in the Tier-2 job because that job runs
     # the full `tests/` path with the coverage gate.
@@ -42,7 +42,7 @@ test-integration = [
 # Install alongside the integration extras so HA's own type hints are present.
 typecheck = [
     "mypy>=1.11",
-    "onekommafive>=1.9.0,<2",
+    "onekommafive>=1.10.0,<2",
 ]
 
 # Documentation site generator. Pin matches .github/workflows/docs.yml so a
