@@ -29,7 +29,7 @@ test-integration = [
     # Same pin as homeassistant 2026.10.2 (package_constraints.txt). Unpinned,
     # pip picks habluetooth 10, which drops the `recover_adapter` the plugin
     # patches, so every integration test errors at setup.
-    "habluetooth==7.1.2",
+    "habluetooth==10.0.1",
     "onekommafive>=1.10.0,<2",
     # The integration tests tree includes property-based + docstring-coverage
     # tests. They must also install in the Tier-2 job because that job runs
